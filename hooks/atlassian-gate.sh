@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
-# PreToolUse on the Atlassian server's tools, whatever the server is named. A read passes. A Jira
+# PreToolUse on Jira and Confluence tools, whatever the server is named, recognized by the tool's
+# role rather than one server's names: a tool whose name mentions Jira or Confluence, as
+# mcp-atlassian's jira_ and confluence_ tools and the Atlassian Rovo MCP server's camelCase tools
+# (createJiraIssue, updateConfluenceContent) do, and Rovo's executeWrite and executeDestructive,
+# which run any of its tools by name. A read passes. A Jira
 # write of a kind a write plan holds, made by the main session, is allowed only when
 # .review/jira-approval.json at the repository's top level lists that tool with that target: the skill writes it at the person's
 # yes to the plan and removes it when the plan finishes or stops (skills/using-jira/write-plan.md),
@@ -15,9 +19,12 @@
 # update that uploads local files, a tool the plan does not use, and any write a subagent makes,
 # which never writes.
 #
-# A read is a tool whose name, after its jira_ or confluence_ prefix, opens with get_, search,
-# list_, check_, download_ or batch_get_. A tool a later server version adds counts as a write
-# outside the plan. Input it cannot read, or any call when jq is missing, is asked about too.
+# A read is a tool whose name, after a jira_ or confluence_ prefix, opens with get_, search,
+# list_, check_, download_ or batch_get_, or whose camelCase name opens with get, list, search,
+# lookup, download, export or diff. Any other tool, one a later server version adds included,
+# counts as a write outside the plan; only mcp-atlassian's tool names can be allowed by a plan, so
+# every other server's write is asked about. Input it cannot read, or any call when jq is missing,
+# is asked about too.
 set -u
 
 APPROVAL_TTL=1800
@@ -39,12 +46,14 @@ tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)
 agent=$(printf '%s' "$input" | jq -r '.agent_id // empty' 2>/dev/null)
 op=${tool##*__}
 case "$op" in
-  jira_*|confluence_*) ;;
+  jira_*|confluence_*) verb=${op#*_} ;;
+  executeWrite|executeDestructive|*[Jj]ira*|*[Cc]onfluence*) verb=$op ;;
   "") ask "The Atlassian gate could not read the tool name. Allow it only if you know the call writes nothing."; exit 0 ;;
   *) exit 0 ;;
 esac
-case "${op#*_}" in
+case "$verb" in
   get_*|search*|list_*|check_*|download_*|batch_get_*) exit 0 ;;
+  get[[:upper:]]*|list[[:upper:]]*|lookup[[:upper:]]*|download[[:upper:]]*|export[[:upper:]]*|diff[[:upper:]]*) exit 0 ;;
 esac
 [ -n "$agent" ] && { ask "$op writes to Jira or Confluence from a subagent, and a subagent never writes. Deny it unless you asked for this call yourself."; exit 0; }
 attached=$(printf '%s' "$input" | jq -r '.tool_input.attachments // empty | tostring' 2>/dev/null)
@@ -75,7 +84,9 @@ case "$op" in
     exit 0 ;;
 esac
 case "$op" in
-  confluence_*)
+  executeWrite|executeDestructive)
+    ask "$op runs a write through the Atlassian server, which may be to Jira or Confluence and which no write plan holds. Allow it only if you asked for exactly this." ;;
+  *[Cc]onfluence*)
     # What the call writes, as the person saw it at the skill's gate: the page and, for a section
     # write, its heading. Each value is cut to 80 characters and loses its quotes, backslashes and
     # control characters, since the reason is printed inside a JSON string and a value the model

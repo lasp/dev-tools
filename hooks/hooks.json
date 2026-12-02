@@ -39,7 +39,7 @@
         ]
       },
       {
-        "matcher": "mcp__.*__(jira|confluence)_.*",
+        "matcher": "^mcp__.+__(.*([Jj]ira|[Cc]onfluence).*|executeWrite|executeDestructive)$",
         "hooks": [
           {
             "type": "command",

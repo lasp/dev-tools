@@ -362,6 +362,28 @@ class Removed(unittest.TestCase):
         self.assertEqual((rc, out), (1, ""))
         self.assertIn("surface_diff.py: pkg/api.py:", err)
 
+    def test_a_source_file_in_a_language_it_does_not_parse_exits_1_naming_each(self):
+        for rel in ("src/api.h", "src/io.c", "web/Client.TS"):
+            self.write(rel, "int kept(void);\nint gone(void);\n")
+        self.commit("other languages")
+        self.write("src/api.h", "int kept(void);\n")
+        subprocess.run(["git", "mv", "src/io.c", "src/reader.c"], check=True)
+        (self.tmp / "web/Client.TS").unlink()
+        self.write("pkg/api.py", API.replace("LIMIT = 3\n", ""))
+        self.assertEqual(
+            self.run_it(),
+            (1, "", "surface_diff.py: surface not read for src/api.h, src/io.c, web/Client.TS: a language this script does not parse\n"),
+        )
+
+    def test_a_test_or_unlisted_file_in_another_language_is_skipped(self):
+        for rel in ("tests/helpers.c", "docs/notes.md"):
+            self.write(rel, "int kept(void);\nint gone(void);\n")
+        self.commit("skipped")
+        for rel in ("tests/helpers.c", "docs/notes.md"):
+            self.write(rel, "int kept(void);\n")
+        self.write("pkg/api.py", API.replace("LIMIT = 3\n", ""))
+        self.assertEqual(self.run_it(), (0, "name · LIMIT · pkg/api.py\n", ""))
+
     def test_a_definition_line_it_cannot_read_exits_1(self):
         self.write("pkg/data/defs/rad.yml", PRODUCT + "  - stray\n")
         rc, _, err = self.run_it()

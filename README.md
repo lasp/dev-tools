@@ -276,9 +276,13 @@ can be started in its place when a skill names it, so give the personal one anot
 
 Each skill asks before it posts, pushes, opens a pull request, files or changes a GitHub issue, or writes to Jira or Confluence. The plugin's
 `hooks/atlassian-gate.sh`, whatever the server is named and whether or not it runs read-only,
+sees every tool whose name mentions Jira or Confluence, mcp-atlassian's `jira_` and `confluence_`
+tools and the Atlassian Rovo server's `createJiraIssue` alike, and Rovo's `executeWrite` and
+`executeDestructive`; a read is told by its name's verb, and the hook's header lists the verbs. It
 allows a Jira write only when your session makes it and `.review/jira-approval.json`, which the
 skill writes at your yes to a write plan, lists that tool on that ticket, so a plan's writes do
-not prompt one by one. It asks before every other Atlassian call that is not a read: a write no
+not prompt one by one; only mcp-atlassian's tools can be allowed this way, so a Rovo write always
+asks. It asks before every other Atlassian call that is not a read: a write no
 record from this session in the last 30 minutes lists, a write a subagent makes, a delete, a
 removed link, a move to another project, an edited comment, an update that uploads local files,
 and any write to Confluence. It asks rather than staying silent because a hook's ask still
@@ -912,7 +916,7 @@ CI (`.github/workflows/checks.yml`) runs, on every pull request:
 - `bash tests/test_build_record.sh`: `hooks/build-record.sh`.
 - `bash tests/test_where.sh`: `hooks/where.sh`, the start-of-session line.
 - `bash tests/test_standard_file.sh`: `scripts/standard_file.sh`, `scripts/standard.sh`, which it fetches through, and `hooks/rules.sh`, the rules loaded at session start.
-- `bash tests/test_atlassian_gate.sh`: `hooks/atlassian-gate.sh`, against every tool of mcp-atlassian 0.23.1.
+- `bash tests/test_atlassian_gate.sh`: `hooks/atlassian-gate.sh`, against every tool of mcp-atlassian 0.23.1 and every Jira and Confluence tool of the Atlassian Rovo server.
 - `bash tests/test_issue_gate.sh`: `hooks/issue-gate.sh`, against github-mcp-server's `issue_write` and `add_issue_comment`.
 - `uv run python scripts/check_static.py`: what the skills and agents name exists, each has its
   Copilot link and each skill its row in "What is included", and no

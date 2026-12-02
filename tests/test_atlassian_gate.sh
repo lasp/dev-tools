@@ -4,8 +4,10 @@
 # is allowed from the main session only when this session's unexpired, well-formed approval record
 # lists it with its target, and is asked about otherwise and from a subagent, an update uploading
 # files is asked about, every other write is asked about, a tool the list does not know is asked
-# about, and a tool from another server passes. Also
-# checks that hooks.json's matcher sends it every Atlassian tool and no other.
+# about, and a tool from another server passes. Feeds it the Atlassian Rovo MCP server's Jira and
+# Confluence tools too, and checks that each read passes, each write and executeWrite or
+# executeDestructive is asked about, and none is allowed by a record. Also checks that hooks.json's
+# matcher sends it every such tool and no other.
 # Run: bash tests/test_atlassian_gate.sh
 set -u
 
@@ -57,6 +59,46 @@ confluence_update_page confluence_update_page_section confluence_delete_page con
 confluence_add_comment confluence_reply_to_comment confluence_add_inline_comment
 confluence_upload_attachment confluence_upload_attachments confluence_delete_attachment
 confluence_create_page_from_template confluence_set_page_restrictions confluence_copy_page"
+
+# The Atlassian Rovo MCP server's Jira and Confluence tools, as its "Supported tools" page lists
+# them (https://developer.atlassian.com/cloud/rovo-mcp/guides/supported-tools/, read 2026-12-02):
+# read_jira, search_jira, manage_jira's reads, read_confluence and search_confluence, then
+# write_jira, delete_jira, manage_jira's writes and write_confluence.
+rovo_reads="getJiraIssue listJiraProjects listJiraProjectIssueTypesMetadata getJiraIssueTypeMetaWithFields
+listJiraIssueTransitions listJiraIssueLinkTypes listJiraIssueRemoteIssueLinks listJiraIssueWorklogs
+lookupJiraAccountId listJiraIssueAssignableUsers listJiraIssueComments listJiraIssueChangelogs
+getJiraCurrentUser getJiraUser listJiraStatuses listJiraProjectComponents getJiraProjectVersions
+getJiraProjectVersionRelatedWork listJiraBoards getJiraBoardConfig getJiraBoardIssueData
+getJiraBoardSprintData listJiraBoardSprints listJiraFilters listJiraDashboards getJiraEntityProperty
+downloadJiraIssueAttachment searchJiraIssuesUsingJql getJiraWorkflows getJiraWorkflowEditorLink
+getJiraScreen getConfluenceContent listConfluenceContent listConfluenceSpaces getConfluenceSpace
+getConfluenceSpaceInstructions getConfluencePersonalSpace listConfluenceComments getConfluenceComment
+listConfluenceContentVersions getConfluenceContentVersion diffConfluenceContentVersions
+listConfluenceAttachments getConfluenceAttachment downloadConfluenceAttachment exportConfluenceContent
+getConfluenceContentPermissions getConfluenceContentRestrictionState getConfluencePublicLinkStatus
+getConfluenceReactions getConfluenceTask listConfluenceTasks listConfluenceTemplates
+getConfluenceTemplate getConfluenceMauiApp getConfluenceContentSuggestions searchConfluence"
+rovo_writes="createJiraIssue editJiraIssue transitionJiraIssue addOrEditJiraIssueComment
+addOrEditJiraIssueWorklog createJiraIssueLink manageJiraProjectVersion
+manageJiraProjectVersionRelatedWork manageJiraSprint createJiraBoard watchJiraIssue
+uploadAttachmentToJiraIssue editJiraEntityProperty createJiraIssueRemoteIssueLink
+convertJiraIssueHierarchy deleteJiraIssue deleteJiraComment deleteJiraIssueAttachment
+createJiraProject updateJiraProject updateJiraScreen createConfluenceContent updateConfluenceContent
+createConfluenceSpace setConfluenceSpaceInstructions copyConfluenceContent moveConfluenceContent
+archiveConfluenceContent unarchiveConfluenceContent restoreConfluenceContentVersion
+convertConfluenceContentMode setConfluenceContentStatus createConfluenceComment
+updateConfluenceComment updateConfluenceCommentResolution createConfluenceAttachment
+addLabelsToConfluenceContent addConfluenceReaction removeConfluenceReaction
+addConfluenceContentPermissions removeConfluenceContentPermissions
+replaceConfluenceContentPermissions setConfluenceContentRestrictionState enableConfluencePublicLink
+disableConfluencePublicLink completeConfluenceTask reopenConfluenceTask starConfluenceContent
+unstarConfluenceContent starConfluenceSpace unstarConfluenceSpace watchConfluenceContent
+unwatchConfluenceContent watchConfluenceSpace unwatchConfluenceSpace watchConfluenceLabel
+unwatchConfluenceLabel addConfluenceContentSuggestions createConfluenceInfographicForPage
+editConfluenceInfographicForPage createConfluenceMauiApp editConfluenceMauiApp
+executeWrite executeDestructive"
+# Rovo tools that name no product, which the gate is not sent.
+rovo_other="atlassianUserInfo getAccessibleAtlassianResources discover executeRead search"
 
 # Claude Code ignores the output of a hook that exits other than 0 or 2, or cannot be executed, so
 # the gate runs as Claude Code runs it and must exit 0.
@@ -171,6 +213,29 @@ check "every write from a subagent is asked about, even one the record lists" '[
 rm -f .review/jira-approval.json
 check "a read from a subagent passes" '[ -z "$(run_agent mcp__atlassian__jira_get_issue)" ]'
 
+loud=""
+for t in $rovo_reads; do [ -z "$(run "mcp__claude_ai_Atlassian__$t")" ] || loud="$loud $t"; done
+check "every Rovo Jira or Confluence read passes with no output" '[ -z "$loud" ]'
+quiet=""
+for t in $rovo_writes; do asks "mcp__claude_ai_Atlassian__$t" || quiet="$quiet $t"; done
+check "every Rovo Jira or Confluence write, and executeWrite and executeDestructive, is asked about" '[ -z "$quiet" ]'
+check "a Rovo read whose verb the gate does not know is asked about" 'asks mcp__claude_ai_Atlassian__resolveConfluenceContentMacros'
+rovo() { jq -cn --arg t "mcp__claude_ai_Atlassian__$1" --argjson i "$2" '{tool_name:$t, tool_input:$i, session_id:"s1"}' | "$gate" | jq -r "$3"; }
+approve '[{"tool":"createJiraIssue","target":"PROJ"},{"tool":"addOrEditJiraIssueComment","target":"PROJ-1"}]'
+created='{"projectKey":"PROJ","project_key":"PROJ"}' commented='{"issueIdOrKey":"PROJ-1","issue_key":"PROJ-1"}'
+check "a record does not allow a Rovo write, even one it names" \
+  '[ "$(rovo createJiraIssue "$created" .hookSpecificOutput.permissionDecision)" = ask ] && [ "$(rovo addOrEditJiraIssueComment "$commented" .hookSpecificOutput.permissionDecision)" = ask ]'
+rm -f .review/jira-approval.json
+check "a Rovo Confluence write says it is a Confluence write" \
+  'rovo updateConfluenceContent "{}" .hookSpecificOutput.permissionDecisionReason | grep -q "^updateConfluenceContent writes to Confluence"'
+check "executeWrite says it may write to Jira or Confluence" \
+  'rovo executeWrite "{}" .hookSpecificOutput.permissionDecisionReason | grep -q "^executeWrite runs a write through the Atlassian server"'
+check "a Rovo write from a subagent is asked about" \
+  'run_agent mcp__claude_ai_Atlassian__editJiraIssue | jq -e ".hookSpecificOutput.permissionDecision == \"ask\"" >/dev/null'
+check "a Rovo tool that names no product passes with no output" '[ -z "$(run mcp__claude_ai_Atlassian__executeRead)" ]'
+check "another server's tool naming Jira in snake case is gated by its verb" \
+  'asks mcp__tracker__create_jira_issue && [ -z "$(run mcp__tracker__get_jira_issue)" ]'
+
 check "the reason names the tool" \
   'run mcp__jira__jira_delete_issue | jq -e ".hookSpecificOutput.permissionDecisionReason | startswith(\"jira_delete_issue writes\")" >/dev/null'
 check "a tool the lists do not know is asked about" 'asks mcp__atlassian__jira_archive_issue'
@@ -186,6 +251,12 @@ matcher=$(jq -r '.hooks.PreToolUse[] | select(any(.hooks[]; .command | test("atl
 missed=""
 for t in $reads $planned $writes; do printf '%s' "mcp__atlassian__$t" | grep -qE "^($matcher)$" || missed="$missed $t"; done
 check "hooks.json sends the gate every Atlassian tool" '[ -n "$matcher" ] && [ -z "$missed" ]'
+missed=""
+for t in $rovo_reads $rovo_writes; do printf '%s' "mcp__claude_ai_Atlassian__$t" | grep -qE "^($matcher)$" || missed="$missed $t"; done
+check "hooks.json sends the gate every Rovo Jira and Confluence tool, executeWrite and executeDestructive" '[ -z "$missed" ]'
+sent=""
+for t in $rovo_other; do printf '%s' "mcp__claude_ai_Atlassian__$t" | grep -qE "^($matcher)$" && sent="$sent $t"; done
+check "hooks.json sends it no Rovo tool that names no product" '[ -z "$sent" ]'
 check "hooks.json sends it no GitHub tool" \
   '! printf "%s" mcp__github-example__pull_request_review_write | grep -qE "^($matcher)$"'
 

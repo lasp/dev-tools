@@ -7,7 +7,7 @@ description: >
 user-invocable: false
 metadata:
   author: lasp-dev
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 ## The constellation
@@ -20,13 +20,11 @@ curryer ──> libera_utils ──> libera_rad, libera_cam, libera_analysis, li
 
 The lists themselves are `references/downstream.md` section 1's; this picture agrees with them.
 
-D-006 in `<standard>/decisions.md`, `<standard>` being the directory `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/profile.py" --standard`
-prints for the checkout the session is in, is the project's decision: curryer is upstream, the upstream change
-lands first, and a change to a curryer public API has its consumers mapped before it is written.
-It is read only where the checkout's standard holds it: when `--standard` exits 1 ending "the
-repository has no standard", or the standard has no D-006, say in one line that the decision was
-not read and go on with this file; any other exit 1 is a refusal, shown to the person, and the
-decision is not read.
+curryer is upstream: the upstream change lands first, a downstream repository is never patched
+around a missing upstream fix, and a change to a curryer public API has its consumers mapped
+before it is written. Libera's standard, `LASP-Libera/libera_standards`, records this as its
+D-006. A decision number belongs to the standard that holds it, so no D-006 is read from the
+checkout's own standard: in another project that number is an unrelated decision.
 `references/downstream.md` adds curryer's particulars to `downstream`'s method for mapping them. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin root>/…` in a file this skill reads starts there.
 
 ## The blast radius
