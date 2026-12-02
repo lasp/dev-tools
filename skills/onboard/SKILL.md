@@ -1,17 +1,12 @@
 ---
 name: onboard
 description: >
-  Asks where the repository's rules live, here or in another repository that holds its project's
-  standard, then surveys it for the facts the plugin works from (its templates, contributing guide,
-  the test commands its instructions and CI give, pre-commit, history habits) and, when the servers are connected, the tracker's
-  statuses and fields, shows where each fact would be read from, asks only what neither detection
-  nor the standard answers, and writes the standard's settings, or the pointer to it, only on a
-  yes, otherwise only under .review/onboard/. Where the
-  repository has no review rules, it then offers to draft the first ones from its merged review
-  threads, into .review/harvest/, on a yes. Use when asked to "onboard this repository", "survey
-  this repo", "what does the plugin know about this repo" or "draft the first review rules". Not
-  for checking this machine's setup, which is quickstart, or for changing existing rules, which
-  is revise.
+  Surveys a repository for the facts the plugin works from, asks only what detection and its
+  standard leave open, and on a yes writes the standard's settings or a pointer to another
+  repository's standard; then offers to draft first review rules from merged review threads. Use
+  when asked to "onboard this repository", "survey this repo", "what does the plugin know about
+  this repo" or "draft the first review rules". Not for this machine's setup (quickstart) or
+  changing existing rules (revise).
 argument-hint: "[rules [Confluence page or Jira epic to add]]"
 metadata:
   author: lasp-dev

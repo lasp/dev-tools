@@ -2,12 +2,11 @@
 name: implement-change
 description: >
   Takes one change request (a file, a Jira ticket, a GitHub issue or the prompt) to an agreed
-  plan, verified code and an offered pull request; `verify` puts work written with no plan through
-  the same review. Use when asked to "implement this", "build this feature", "plan and
-  implement", "verify this change", "review what I just wrote" or "check this is ready to
-  commit". Not for routing a ticket to its next phase, which is work; a pull request's review,
-  which is pr-review; the tests alone, which is test-suite-review; or one pass over a diff, which
-  is /code-review.
+  plan, verified code and an offered pull request; `verify` reviews work written with no plan. Use
+  when asked to "implement this", "build this feature", "plan and implement", "verify this
+  change", "review what I just wrote" or "check this is ready to commit". Not for a ticket's next
+  phase (work), a pull request's review (pr-review), the tests alone (test-suite-review) or one
+  pass over a diff (/code-review).
 argument-hint: "[file | ticket key | issue | description] | verify [goal]"
 metadata:
   author: llm-tooling

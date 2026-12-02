@@ -1,16 +1,12 @@
 ---
 name: usage-report
 description: >
-  Counts how you have used the lasp-dev plugin from your own Claude Code transcripts on this
-  machine, shows you your summary and then the whole report, numbers and fixed words only, and on
-  your yes sends it to the plugin's maintainer as a `usage-report` issue, or writes it to a file.
-  `collect`, for the maintainer, merges the reports sent into one table, posting nothing.
-  Use when asked to "run usage-report", "send a usage report", "report my plugin usage", "how
-  have I used lasp-dev", "collect the usage reports" or "merge the usage reports". Not for a
-  complaint about a skill, which is skill-feedback's, or for Claude Code's built-in `/usage` (also
-  `/cost` and `/stats`), which shows session cost and plan limits, `/insights`, which analyzes
-  recent sessions, or `/skill-doctor` (Claude Code 2.1.252 or later), which shows each skill's
-  context cost and use.
+  Counts your lasp-dev use from this machine's Claude Code transcripts and, on your yes, sends the
+  report to the maintainer as a `usage-report` issue or writes it to a file; `collect` merges sent
+  reports. Use when asked to "run usage-report", "send a usage report", "report my plugin usage",
+  "how have I used lasp-dev", "collect the usage reports" or "merge the usage reports". Not for a
+  complaint about a skill (skill-feedback), or the built-in `/usage`, `/cost`, `/stats`,
+  `/insights` or `/skill-doctor`.
 argument-hint: "[file | collect [<report file>...]] [since YYYY-MM-DD]"
 metadata:
   author: lasp-dev

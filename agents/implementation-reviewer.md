@@ -2,8 +2,8 @@
 name: implementation-reviewer
 description: >
   Verifies a finished change against its agreed plan, running the tests and linters; returns
-  SATISFIED or NOT SATISFIED. Run by the review wave, or asked to "verify this implementation".
-  Work written with no plan reaches it through implement-change's verify, not a direct request.
+  SATISFIED or NOT SATISFIED. Run by the review wave, or asked to "verify this implementation";
+  work with no plan goes through implement-change's verify.
 tools:
   - Bash
   - Read

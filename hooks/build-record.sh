@@ -6,7 +6,10 @@
 #                             from a session whose lock was taken; marks the open build when its
 #                             session writes in another repository; a write under .review/ keeps
 #                             it ignored
-#   build-record.sh event     PostToolUse: classify one tool call, append it
+#   build-record.sh event     PostToolUse: classify one tool call, append it; on Bash, Agent and
+#                             Task it runs in the background (`async`) and tells no session its
+#                             lock was taken; on Skill it runs before the skill goes on, since it
+#                             takes the lock and folds the block pr-create copies
 #   build-record.sh prompt    UserPromptSubmit: a typed /implement-change starts a build
 #   build-record.sh start     by hand: start or resume a build for this session, or `manual`;
 #                             `start fresh` starts one even when a build is recorded on this branch
@@ -23,9 +26,9 @@
 # who may take it over with `take`, and no build is started or reset until then. The holder's own
 # events keep the lock fresh; one untouched for LOCK_STALE_MIN minutes is stale and taken with a
 # note. A taken lock lists the sessions it was taken from in took_from, and each is told once, at
-# its next prompt or tool call, that the working tree is no longer its own: as context on a prompt
-# or after a call, and as the refusal of the call when that is a Bash, Write, Edit or NotebookEdit
-# call. The skill releases it at its last step, and SessionEnd when its session matches.
+# its next prompt, Skill call or Bash, Write, Edit or NotebookEdit call, that the working tree is
+# no longer its own: as context on a prompt or after a Skill call, and as the refusal of the call
+# otherwise. The skill releases it at its last step, and SessionEnd when its session matches.
 #
 # Every .review/ path is under the repository's top level, found from the payload's cwd, or the
 # working directory when the payload names none, so a call from a subdirectory reaches the same
@@ -401,8 +404,9 @@ if [ "$mode" = "event" ]; then
   session=$(printf '%s' "$payload" | jq -r '.session_id // empty' 2>/dev/null)
   touch_lock "$session"
   # A phase skill's start goes to take_lock instead, which offers the take-over, so the notice is
-  # dropped unprinted.
-  if [ "$tool" != "Skill" ] || [ -z "$(phase_skill "$(printf '%s' "$payload" | jq -r '.tool_input.skill // empty' 2>/dev/null)")" ]; then
+  # dropped unprinted. Bash, Agent and Task run this in the background, so their notice is left to
+  # the guard, which refuses, and to the next prompt.
+  if [ "$tool" = "Skill" ] && [ -z "$(phase_skill "$(printf '%s' "$payload" | jq -r '.tool_input.skill // empty' 2>/dev/null)")" ]; then
     tell_taken "$session" PostToolUse && exit 0
   fi
 

@@ -1,12 +1,11 @@
 ---
 name: rebase
 description: >
-  Rebases the current branch onto the fetched default branch, or its pull request's base,
-  resolving every conflict whose resolution the two sides' commits show, dropping commits the
-  target already holds, and asking only where the sides want incompatible behavior; then pushes
-  on your yes, its lease pinned where the branch is published. Use when asked to "rebase this", "rebase onto main", "replay my
-  commits on top of main", "bring my branch up to date with main" or "my branch is behind main".
-  Not for answering a review: pr-fix rebases within its round by this skill's conflict rules.
+  Rebases the current branch onto the default branch or its pull request's base, resolving the
+  conflicts both sides' commits settle and asking about the rest; pushes on your yes. Use when
+  asked to "rebase this", "rebase onto main", "replay my commits on top of main", "bring my branch
+  up to date with main" or "my branch is behind main". Not for answering a review: pr-fix rebases
+  within its round.
 argument-hint: "[target] [just show me]"
 metadata:
   author: lasp-dev

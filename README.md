@@ -683,7 +683,8 @@ at adoption by `onboard`'s step 6, and at each revision by `pr-reader` in harves
 One line per file type:
 
 - `review-rules.md`: the ledger, one entry per rule, with its wording, the one copy, as `> `
-  lines, which `hooks/rules.sh` loads into every session in a repository the rule applies to.
+  lines, which `hooks/rules.sh` loads into every session in a repository the rule applies to, up
+  to the 10,000-character cap the Rule budget Dial states.
 - `review-contract.md`: how a reviewer behaves and what it never raises, one copy, in the plugin, that every repository's review uses.
 - `decisions.md`: settled questions, so nobody asks them again.
 - `terminology.md`: one name per thing across the repositories.
@@ -772,7 +773,7 @@ session-start line or `work` says something unexpected, these files are what it 
 | `build/done/<branch>/` | The build hook: a finished build, all its files, moved here when a build starts on another branch; one with no branch is dropped instead | `pr-create` and the session-start line for that branch | Moved back when a build starts on that branch again |
 | `reopened/<ticket or branch>.txt` | `pr-fix`, on approving a reopen, one `Reopened:` line per thread, or `session-<pr>-<n>` for one decided in a session; keyed by the branch, `/` as `-`, when there is no ticket | `implement-change`, `pr-create`, `where.sh --fields` | Deleted by `pr-create` once the pull request's description carries its lines |
 | `work-fields.txt`, `work-state.txt`, `work-stack.txt` | `work`: `where.sh --fields`, `pr-reader`'s state block, and a stacked ticket's pull requests | `scripts/next_phase.py` | Rewritten at each look |
-| `lock` | The build hook, when `implement-change` or `pr-fix` starts, or `build-record.sh take` when the person takes it over; touched by its session's own hook events | The build hook, when either starts in another session; `work`, through `where.sh --fields`, before running either; the session-start line | Removed by `build-record.sh release` at the skill's last step, or when the holding session ends; one untouched for four hours is stale, and the next phase skill takes it; the session it was taken from is told once, at its next prompt or tool call, and that call is refused when it is a Bash, Write or Edit call |
+| `lock` | The build hook, when `implement-change` or `pr-fix` starts, or `build-record.sh take` when the person takes it over; touched by its session's own hook events | The build hook, when either starts in another session; `work`, through `where.sh --fields`, before running either; the session-start line | Removed by `build-record.sh release` at the skill's last step, or when the holding session ends; one untouched for four hours is stale, and the next phase skill takes it; the session it was taken from is told once, at its next prompt, Skill call or Bash, Write or Edit call, and a Bash, Write or Edit call is refused |
 | `pr-<n>-review-post.md` | `pr-review`, when it cannot be posted (no write access) | The person, to post it | Replaced by the next draft for that pull request |
 | `pr-<n>-review.md` | The `github-pr-reviewer` agent, for `pr-review` | `pr-review` | Replaced by the next review of that pull request |
 | `pr-<n>-review-submission.md` | `pr-review`, from step 3, zero findings included: `Head: <sha>`, `Posting: undecided, declined or posted`, its progress, the findings and, once drafted, the comments | `next_phase.py`, through `work`; `pr-review` on a re-review; the person, and the posted record | Replaced when the head moves; otherwise not cleared by the tools |

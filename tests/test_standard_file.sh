@@ -341,6 +341,27 @@ git remote set-url origin "git@github.com:someone/member.git"
 hook=$(printf '{"cwd":"%s"}' "$PWD" | bash "$root/hooks/rules.sh"); rc=$?
 check "the session-start hook loads them as context and says how many" \
   '[ "$rc" = 0 ] && [ "$(printf "%s" "$hook" | jq -r .systemMessage)" = "review rules loaded: 1" ] && printf "%s" "$hook" | jq -r .hookSpecificOutput.additionalContext | grep -qx "wording two"'
+# A rule whose wording brings the context to n characters: its heading, the blank line before
+# it and its newlines add 15.
+cp "$family/standards/review-rules.md" "$parent/held/review-rules.md"
+long_rule() {
+  awk -v w="$(head -c "$(($1 - $(printf '%s' "$hook" | jq -r '.hookSpecificOutput.additionalContext | length') - 15))" /dev/zero | tr '\0' x)" \
+    '/^## Candidates/ { printf "### R-006 · Long\ntier: reviewer · status: established\n\n> %s\n\n", w } { print }' \
+    "$parent/held/review-rules.md" >"$family/standards/review-rules.md"
+  git -C "$family" -c user.name=t -c user.email=t@t commit -qam long
+  bash "$script" >/dev/null 2>&1
+}
+long_rule 10000
+at=$(printf '{"cwd":"%s"}' "$PWD" | bash "$root/hooks/rules.sh"); rc=$?
+check "rules whose context is 10,000 characters load whole" \
+  '[ "$rc" = 0 ] && [ "$(printf "%s" "$at" | jq -r .systemMessage)" = "review rules loaded: 2" ] && [ "$(printf "%s" "$at" | jq -r ".hookSpecificOutput.additionalContext | length")" = 10000 ]'
+long_rule 10001
+over=$(printf '{"cwd":"%s"}' "$PWD" | bash "$root/hooks/rules.sh"); rc=$?
+check "one character more loads none of them, and says so to the person and the model" \
+  '[ "$rc" = 0 ] && printf "%s" "$over" | jq -r .systemMessage | grep -q "^review rules not loaded: the 2 rules come to 10001 characters, over the 10000" && [ "$(printf "%s" "$over" | jq -r .hookSpecificOutput.additionalContext)" = "$(printf "%s" "$over" | jq -r .systemMessage)" ]'
+cp "$parent/held/review-rules.md" "$family/standards/review-rules.md"
+git -C "$family" -c user.name=t -c user.email=t@t commit -qam restored
+bash "$script" >/dev/null 2>&1
 rm -rf "$(git rev-parse --git-common-dir)/lasp-dev"
 out=$(bash "$script" --rules 2>err); rc=$?
 check "--rules never fetches a standard not yet fetched" \

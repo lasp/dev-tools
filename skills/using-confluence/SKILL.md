@@ -1,10 +1,10 @@
 ---
 name: using-confluence
 description: >
-  How a project's Confluence is read and written: the project's spaces and pages from its
-  standard's wiki.md, what the tools cannot read, how a page carries Jira macros, mentions and
-  diagrams, and how the skills that write a page write and revise it. Applies whenever Confluence,
-  a wiki page, a space or a design doc page, is searched, read or written.
+  How a project's Confluence is read and written: its spaces and pages from the standard's
+  wiki.md, what the tools cannot read, Jira macros, mentions and diagrams, and how a skill writes
+  and revises a page. Applies whenever Confluence, a wiki page, a space or a design doc page is
+  searched, read or written.
 user-invocable: false
 metadata:
   author: lasp-dev

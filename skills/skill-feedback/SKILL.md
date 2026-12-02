@@ -1,12 +1,11 @@
 ---
 name: skill-feedback
 description: >
-  Files a complaint about a lasp-dev skill or agent as a `skill-feedback` issue on the
-  plugin's repository, in the person's words, with the last turns of this session attached when
-  they choose; nothing is filed before they see the whole issue and say yes. Use when asked to
-  "file feedback", "report this skill", "complain about this skill" or "this skill got it wrong".
-  Also files a draft `revise` wrote for a procedure finding, given its path. Not for Claude Code's
-  built-in `/feedback`, which sends the conversation to Anthropic.
+  Files a complaint about a lasp-dev skill or agent as a `skill-feedback` issue on the plugin's
+  repository, in your words, optionally with this session's last turns, only once you have seen it
+  and said yes; also files a draft `revise` wrote. Use when asked to "file feedback", "report this
+  skill", "complain about this skill" or "this skill got it wrong". Not for Claude Code's
+  `/feedback`.
 argument-hint: "[skill: what you did not like | .review/revision/feedback/<draft>.md]"
 metadata:
   author: lasp-dev

@@ -1,11 +1,9 @@
 ---
 name: drawio
 description: >
-  Draws a diagram as draw.io XML a person pastes into a Confluence draw.io macro or opens in
-  draw.io: a system's context, its components, a data flow or a deployment, laid out to be read,
-  and checked before it is handed over. Use when asked to "draw a diagram", "make a draw.io
-  diagram" or "diagram this system". Not for a chart of data, or a diagram in a Markdown file,
-  where Mermaid renders without a paste.
+  Draws a system's context, components, data flow or deployment as checked draw.io XML to paste
+  into Confluence or open in draw.io. Use when asked to "draw a diagram", "make a draw.io diagram"
+  or "diagram this system". Not for a chart of data, or a diagram in Markdown (Mermaid).
 argument-hint: "[context | components | flow | deployment] <what to draw> [output path]"
 metadata:
   author: lasp-dev

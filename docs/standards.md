@@ -232,7 +232,7 @@ project uses, owned elsewhere, keeps its own standard in its own `standards/`.
   standard for several repositories read from `profile.yaml` and `profiles/<repo>.yaml`, a local
   checkout for a trial, and going on without an unreachable standard on the person's choice;
   `repos:` tags, loaded, linted and counted per repository; a rule's wording in its ledger entry,
-  loaded into every session by `hooks/rules.sh`; the revision reading and writing the standard
+  loaded into every session by `hooks/rules.sh` up to the hook's 10,000-character cap; the revision reading and writing the standard
   where it lives, its records under `log/<repo>/`; onboarding asking where the rules live and
   writing the standard or the pointer; and `profile.py --standard`, printing the standard's
   directory. The plugin's team layer is gone: no repository's settings come from the plugin.
