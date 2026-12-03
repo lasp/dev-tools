@@ -2,8 +2,9 @@
 # PreToolUse on a GitHub server's issue_write and add_issue_comment, whatever the server is named.
 # It only ever allows: a call the main session makes is allowed when .review/github-approval.json at
 # the repository's top level lists that tool with that target, so a write plan's calls do not
-# prompt one by one. The skill writes the record at the person's yes to the plan and removes it
-# when the plan finishes or stops (skills/using-github/issues.md). The record is
+# prompt one by one. hooks/approval.sh writes the record from the person's yes at the plan's gate,
+# and the skill removes it when the plan finishes or stops (skills/using-github/issues.md). The
+# record is
 #   {"session": "<session_id>", "t": <epoch seconds>, "items": [{"tool": "<tool>", "target": "<target>"}]}
 # the target being "<owner>/<repo> <title>" for an issue_write create, so an entry matches one
 # create, and "<owner>/<repo>#<n>" for an issue_write update and for add_issue_comment. A call may

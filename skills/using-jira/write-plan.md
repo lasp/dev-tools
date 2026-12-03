@@ -1,7 +1,8 @@
 # The write plan
 
 How a skill writes to Jira: every write a pass proposes, in one numbered list the person approves
-once, run in order, read back and recorded. `ticket-draft` steps 7 and 8 and `ticket-audit`'s
+once, run in order, read back and recorded. A main-session write to Jira goes through a plan,
+whatever skill or request it comes from (`SKILL.md`, "Writing to Jira"). `ticket-draft` steps 7 and 8 and `ticket-audit`'s
 Apply use it; `SKILL.md`'s "Writing to Jira" says what a plan may hold. Where the tracker is
 GitHub Issues, a plan follows this file with the items, tools, record and read-back
 `<plugin root>/skills/using-github/issues.md` sets in place of Jira's.
@@ -26,6 +27,7 @@ what is lost.
 | Epic | `jira_link_to_epic` | The ticket and the epic, with its name |
 | Description | `jira_update_issue` `{"description": ...}` | As "Showing it" says |
 | Comment | `jira_add_comment` | As "Showing it" says |
+| Comment edit | `jira_edit_comment`, only when the person asked in their own words for that comment to be edited | The comment now and after, in full |
 | Link | `jira_create_issue_link` | A sentence, `<key A> blocks <key B>`, in the wording of a type `jira_get_link_types` lists; a type it does not list is never used |
 | Status | `jira_transition_issue`, the transition from `jira_get_transitions` on that ticket | The status now and after, and the comment the transition carries: why, such as `Duplicate of <key>` with the criteria quoted, or the commit that did the work |
 | Assignee | `jira_assign_issue` | Now and after, and where the name comes from (`SKILL.md`, "Writing to Jira") |
@@ -59,6 +61,20 @@ Within a step, the plan's own order. An item that names `new:<slug>` waits for t
 new ticket and its follow-ups, which name each other, are created as `SKILL.md`'s "A follow-up
 ticket" says.
 
+## Converting the texts
+
+Before the plan is shown, write each description and comment, as it will be sent, to
+`<dir>/<item>.txt`, `<dir>` being the folder the skill names, and convert it from the repository's
+top level: `python3 "<plugin root>/scripts/jira_markdown.py" < <dir>/<item>.txt > <dir>/<item>.md`,
+the server's own converter copied, which needs only the standard library. The write tools take
+Markdown, and wiki markup sent to them is mangled. Exit 3 lists every line Jira would store
+differently from what is shown. In an `Original request` comment, a line that differs in markup
+alone is put right as `<plugin root>/skills/using-jira/SKILL.md`'s "Copy-paste output" says and
+converted again; the fix is listed with the others. Any other failure leaves the texts to paste:
+say why in one line. A text that is already the server's Markdown, as `source-reader` flags a
+description, is copied rather than converted. A text changed after this is a changed item: convert
+it again and show the plan again.
+
 ## Showing it
 
 First write `.review/jira-plan.md`, in the `.review/` at the repository's top level, afresh for
@@ -85,53 +101,55 @@ and the texts as
   neither);
 - each item that carries text from a cleared controlled item, naming the item and its warning
   (`<plugin root>/skills/writing/references/short.md`, "Controlled content");
-- each item marked `paste:`, and why.
+- each item marked `paste:`, and why;
+- each text whose conversion listed lines Jira would store differently, with those lines.
+
+Then write `.review/jira-plan.json` with the Write tool, afresh for each showing as
+`.review/jira-plan.md` is: `{"items": [...]}`, one `{"n": ..., "tool": ..., "target": ...}` per item
+to be written, numbered as shown, the tool without its server prefix and the target its
+`project_key` for a create, `"<inward_issue_key> <outward_issue_key>"` for a link, `"<issue_key>
+<epic_key>"` for an epic, `"<issue_key> <comment_id>"` for a comment edit, and its `issue_key` for
+the rest, `new:<slug>` standing for a ticket not yet created. A create also carries its `slug` and
+its `summary` exactly as the call will send it. Where the skill's own question in the same widget
+must be answered too for the yes to count, such as a review of the draft, the file carries that
+option's label as `"with"` (`docs/contracts.md`, "The write plan file"). An item marked `paste:` is
+left out of it.
 
 Then ask, as a gate in `<plugin root>/skills/work/decision-points.md`: **Write all <n>**
-(Recommended); **Drop some**, the numbers typed under Other; **Paste it all**; **Let's discuss**.
-The yes covers exactly the items shown; Write all is never taken on a standing answer
-(`decision-points.md`, "What does not change"). A change to any item shows the plan again and asks again.
-Where the skill already asks a widget at that point, the gate is one more question in it.
+(Recommended), `<n>` the number of items in the plan file, worded exactly so; **Drop some**, the
+numbers typed under Other; **Paste it all**; **Let's discuss**. In the same widget, one question per
+text whose conversion listed lines: **Send it as converted** or **Paste it instead**. The yes covers
+exactly the items shown; Write all is never taken on a standing answer (`decision-points.md`, "What
+does not change"). Where the skill already asks a widget at that point, the gate is one more
+question in it.
+
+Any answer but the yes ends this showing: `hooks/approval.sh` removes the plan file. At **Drop
+some**, drop those items and the items that depend on them, as the list under the plan says; at
+**Paste it instead**, beside the yes or not, leave those texts and the items that depend on them to
+paste. Either way, show the plan again without them, both files written afresh, and ask **Write all
+<m>**. A change to any item shows the plan again and asks again.
 
 ## Running it
 
-- **Convert every text first.** Write each description and comment to `<dir>/<item>.txt`,
-  `<dir>` being the folder the skill names, copied verbatim from `.review/jira-plan.md`; a text
-  changed after the yes is a changed item, so the plan is shown and asked again. Convert it from the
-  repository's top level: `python3 "<plugin root>/scripts/jira_markdown.py" <
-  <dir>/<item>.txt > <dir>/<item>.md`, the server's own converter copied, which needs only the
-  standard library. The write tools take Markdown, and wiki markup sent to them is mangled. Exit 3 lists every line Jira
-  would store differently from what was shown. In an `Original request` comment, a line that
-  differs in markup alone is put right as `<plugin root>/skills/using-jira/SKILL.md`'s "Copy-paste
-  output" says and converted again, which does not make it a changed item; the fix is listed with
-  the others. After all the conversions, show every remaining list and ask, in one widget, a question per text: **Send it as converted** or **Paste it instead**,
-  which leaves that text and the items that depend on it to paste. Any other failure leaves the
-  texts to paste: say why in one line. A text that is already the server's
-  Markdown, as `source-reader` flags a description, is copied rather than converted.
-- **Record the yes.** Once the conversions are settled, and before the first call, write the
-  approval record `hooks/atlassian-gate.sh` reads, `.review/jira-approval.json` at the
-  repository's top level, listing exactly the items to be written: one `{"tool": ..., "target": ...}` per
-  item, the tool without its server prefix and the target its `project_key` for a create,
-  `"<inward_issue_key> <outward_issue_key>"` for a link, `"<issue_key> <epic_key>"` for an epic,
-  and its `issue_key` for the rest (`docs/contracts.md`, "The Jira approval record"):
-
-  ```bash
-  jq -n --arg s "${CLAUDE_CODE_SESSION_ID:?}" --argjson t "$(date +%s)" --argjson items '<items>' \
-    '{session: $s, t: $t, items: $items}' > "$(git rev-parse --show-toplevel)/.review/jira-approval.json"
-  ```
-
-  An item that names `new:<slug>` goes in, with the key, once its create has landed: write the
-  record again with the same command. The gate allows only a call the record lists, from this
-  session, for 30 minutes; any other call prompts, which is a permission prompt, not a failure.
-  Remove the record, `rm -f "$(git rev-parse --show-toplevel)/.review/jira-approval.json"`, when the plan has been read back, and as
-  soon as it stops: at **Stop here**, when the person stops it, or when the run ends any other way.
+- **The hook records the yes.** At **Write all <n>**, answered in the widget or typed as the whole
+  reply, `hooks/approval.sh` writes the approval record `hooks/atlassian-gate.sh` reads,
+  `.review/jira-approval.json` at the repository's top level, from the plan file, and its message
+  says `Approved <n> writes:` with one line per item. Check that the count is the plan's and that
+  the lines are its items before the first call. With no such message, or one that says `not
+  recorded` or `no plan file`, nothing was recorded: say so in one line and go on, and each write
+  prompts. Never write or change the record yourself; the hook refuses it. The gate allows only a
+  call the record lists, from this session, for 30 minutes; any other call prompts, which is a
+  permission prompt, not a failure.
 - **One call per item, in order**, each only once the items it depends on have landed. A create's
-  key replaces `new:<slug>` in the items after it and in the skill's files, as the skill says.
+  key replaces `new:<slug>` in the items after it and in the skill's files, as the skill says; the
+  hook puts it in the record when the create's `summary` is the plan's.
 - **A failure** is reported with its error verbatim and never retried with other arguments
   unasked; a no at a permission prompt is one. The items that depend on it are left to paste.
-  Remove the record, then ask: **Go on with the <n> that do not depend on it** (Recommended), or
-  **Stop here**, the rest left to paste. On a go-ahead, write the record again listing only the
-  items still to run; any other answer leaves it removed.
+  Ask: **Go on with the <n> that do not depend on it** (Recommended), or **Stop here**, the rest
+  left to paste. On a go-ahead, run them; the record stands as it is.
+- **Remove the record**, `rm -f "$(git rev-parse --show-toplevel)/.review/jira-approval.json"`,
+  as the whole command, when the plan has been read back, at **Stop here**, and when the run ends
+  any other way.
 - **Read it back.** For each ticket the plan touched, one `jira_get_issue` with `fields` set to
   what the plan wrote (`summary,status,assignee,components,priority,duedate,labels,issuelinks` and
   the Epic Link field `tracker.md`'s Fields table names, read as `<plugin root>/skills/using-jira/SKILL.md`'s "The project" says)

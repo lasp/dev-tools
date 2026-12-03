@@ -276,16 +276,21 @@ can be started in its place when a skill names it, so give the personal one anot
 
 Each skill asks before it posts, pushes, opens a pull request, files or changes a GitHub issue, or writes to Jira or Confluence. The plugin's
 `hooks/atlassian-gate.sh`, whatever the server is named and whether or not it runs read-only,
-allows a Jira write only when your session makes it and `.review/jira-approval.json`, which the
-skill writes at your yes to a write plan, lists that tool on that ticket, so a plan's writes do
-not prompt one by one. It asks before every other Atlassian call that is not a read: a write no
-record from this session in the last 30 minutes lists, a write a subagent makes, a delete, a
-removed link, a move to another project, an edited comment, an update that uploads local files,
-and any write to Confluence. It asks rather than staying silent because a hook's ask still
+allows a Jira or Confluence write only when your session makes it and `.review/jira-approval.json`
+lists that tool on that ticket or page, so a plan's writes do not prompt one by one. The plugin's
+`hooks/approval.sh` writes that record from your answer: the skill writes the plan's items to
+`.review/jira-plan.json` as it shows the plan, and your **Write all <n>**, or **Publish <n> to
+<page>** for a Confluence page, picked in the widget or typed as your whole reply, records them,
+its message listing what it approved; any other answer records nothing. The same hook refuses a
+write of the record by any other means. The gate asks before every other Atlassian call that is
+not a read: a write no record from this session in the last 30 minutes lists, a write a subagent
+makes, a delete, a removed link, a move to another project or of a page, and an update that
+uploads local files. It asks rather than staying silent because a hook's ask still
 prompts in auto mode, where a silent hook leaves the call to the classifier. An `ask` rule you add for a Jira write tool prompts again at each call of a plan,
 whatever the hook decides. Where the tracker is GitHub Issues, `hooks/issue-gate.sh` allows a
 plan's `issue_write` and `add_issue_comment` calls the same way, on any server name, from
-`.review/github-approval.json`, a create by its title, so an item allows any create with that exact title on that
+`.review/github-approval.json`, which `hooks/approval.sh` writes from your yes to the plan in
+`.review/github-plan.json`, a create by its title, so an item allows any create with that exact title on that
 repository in the window, and an update or a comment by its issue, so an item allows any such call on that issue in the window, as the Jira gate's do, but gives every other call no decision:
 one no record lists, `skill-feedback`'s own create among them, or one carrying an argument no plan
 sends, prompts or passes as your settings say. Your own `ask` rule on `issue_write`
@@ -548,7 +553,7 @@ since been rewritten; the rest were written here.
 
 | Other | Role |
 | --- | --- |
-| `hooks/` | Measure a build (lint passes and test runs, never a `--collect-only`, `--version` or `--help` call, reviewer rounds and wave reviewers, wall clock less the waits before each resume, tokens) into `.review/build/`; hold the branch for one session at a time through `.review/lock`; at session start, print where the ticket on this branch stands and load the review rules that apply to the repository, fetching a standard elsewhere the first time a clone needs it; gate the Atlassian calls that are not reads, allow the GitHub issue writes of a plan you approved, stop a commit, a `gh` write or a GitHub or Atlassian write that carries what looks like a credential, and ask before a read past the first line of a `.review/` file marked `Controlled:`, as "Permissions" above says; save each `pull_request_read` result to `.review/pages/` as the server returned it, for `pr-reader` to copy into its dump |
+| `hooks/` | Measure a build (lint passes and test runs, never a `--collect-only`, `--version` or `--help` call, reviewer rounds and wave reviewers, wall clock less the waits before each resume, tokens) into `.review/build/`; hold the branch for one session at a time through `.review/lock`; at session start, print where the ticket on this branch stands and load the review rules that apply to the repository, fetching a standard elsewhere the first time a clone needs it; gate the Atlassian calls that are not reads, record your yes to a write plan, allow the GitHub issue writes of a plan you approved, stop a commit, a `gh` write or a GitHub or Atlassian write that carries what looks like a credential, and ask before a read past the first line of a `.review/` file marked `Controlled:`, as "Permissions" above says; save each `pull_request_read` result to `.review/pages/` as the server returned it, for `pr-reader` to copy into its dump |
 | `standards/` | The plugin's shared standards files, listed in `standards/README.md`. A project's own terminology, decisions, context, archive and review records live in its standard |
 
 Text the skills compose for people on a pull request, or a page `design-doc`, `architecture-doc` or `process-doc` publishes,
@@ -709,7 +714,7 @@ comment an agent drafted stays the agent's.
 ```text
 .claude-plugin/         # marketplace.json, plugin.json ("lasp-dev", rooted here)
 skills/ agents/         # the skills and agents
-hooks/                  # build measurement, the branch lock, the session-start line, the Atlassian write gate, the issue write gate, the secret scan, the controlled-file gate, the saved pages
+hooks/                  # build measurement, the branch lock, the session-start line, the Atlassian write gate, the write plan's approval record, the issue write gate, the secret scan, the controlled-file gate, the saved pages
 scripts/                # stdlib scripts the skills and hooks run: record.py, profile.py and the rest;
                         # jira_markup.py is mcp-atlassian 0.23.1's converter, copied (MIT)
 standards/              # the plugin's shared standards files (standards/README.md)
@@ -747,11 +752,12 @@ session-start line or `work` says something unexpected, these files are what it 
 | `context.md` | `ticket-draft`, a copy of the latest page, never of a pull request's; `implement-change` adds `Branch:` | `work` and the session-start line, for the ticket the branch is on | Replaced by the next `ticket-draft` |
 | `context/<ticket>.jira.txt`, `context/<ticket>.issue.md`, `context/<ticket>.original.txt` | `ticket-draft`: the paste file, for Jira or, on a GitHub tracker, for an issue, and the text before the session | The person, pasting into the tracker what the write plan did not write; `ticket-draft`, for the `Original request` comment it writes | Not cleared by the tools |
 | `context/<ticket>.send/` | `ticket-draft`'s write plan: each description and comment as shown (`.txt`) and as sent (`.md`), and the description as read back (`stored.txt`) | `scripts/jira_markdown.py`; the person, to see what was sent | Rewritten at each plan |
-| `jira-plan.md` | The write plan, run by `ticket-draft` and `ticket-audit`: each item, numbered, with its text in full as it will be sent, written before the plan is shown | You, from the link at the plan's gate | Replaced at the next showing of a plan |
-| `jira-approval.json` | The write plan, run by `ticket-draft` and `ticket-audit`: this session's id, the time and each approved item's tool and target, written at your yes before the first call | `hooks/atlassian-gate.sh`, which allows only a call it lists | Removed by the skill when the plan finishes or stops; allows nothing after 30 minutes |
+| `jira-plan.md` | The write plan, run by `ticket-draft`, `ticket-audit` and any other Jira write: each item, numbered, with its text in full as it will be sent, written before the plan is shown | You, from the link at the plan's gate | Replaced at the next showing of a plan |
+| `jira-plan.json` | The write plan, and the Confluence publish and revise gates of `design-doc`, `architecture-doc` and `process-doc`: each item's number, tool and target, a create's slug and summary, written before the gate is asked | `hooks/approval.sh`, which records it at your yes | Removed by the hook at your answer to the gate, or any reply; a yes counts for it only within 30 minutes |
+| `jira-approval.json` | `hooks/approval.sh`, at your yes to the plan in `jira-plan.json`: this session's id, the time and each approved item's tool and target; a create's key put in place of its slug | `hooks/atlassian-gate.sh`, which allows only a call it lists | Removed by the skill when the plan finishes or stops, and by the hook at any other answer to a gate; allows nothing after 30 minutes |
 | `github-plan.md` | The GitHub write plan, run by `ticket-draft` and `ticket-audit` on a GitHub tracker: each item, numbered, with its text in full as it will be sent, written before the plan is shown | You, from the link at the plan's gate | Replaced at the next showing of a plan |
-| `github-approval-items.json` | The GitHub write plan, run by `ticket-draft` and `ticket-audit` on a GitHub tracker: the approved items, written with the Write tool so a title's quotes never pass through a command | The plan's `jq` command, which builds `github-approval.json` from it | Removed with the record |
-| `github-approval.json` | The GitHub write plan, run by `ticket-draft` and `ticket-audit` on a GitHub tracker: this session's id, the time and each approved item's tool and target, written at your yes before the first call | `hooks/issue-gate.sh`, which allows only a call it lists and leaves every other to your own permissions | Removed by the skill when the plan finishes or stops; allows nothing after 30 minutes |
+| `github-plan.json` | The GitHub write plan: each item's number, tool and target, a create's slug, written before the gate is asked | `hooks/approval.sh`, which records it at your yes | Removed by the hook at your answer to the gate, or any reply; a yes counts for it only within 30 minutes |
+| `github-approval.json` | `hooks/approval.sh`, at your yes to the plan in `github-plan.json`: this session's id, the time and each approved item's tool and target; a create's number put in place of its slug | `hooks/issue-gate.sh`, which allows only a call it lists and leaves every other to your own permissions | Removed by the skill when the plan finishes or stops, and by the hook at any other answer to a gate; allows nothing after 30 minutes |
 | `controlled-cleared.json` | `hooks/controlled-gate.sh`, after a read of a `.review/` file marked `Controlled:` that you allowed, or the session's own write of one: this session's id and the items cleared | The same hook, which lets this session's later reads of those items through | Replaced when another session clears an item |
 | `context/<ticket>.writes.md` | `ticket-draft`'s write plan: each item and whether it was written, with its key, failed, dropped or left to paste | The person | Rewritten at each plan |
 | `implementation-plan-<ticket>.md` | `implement-change`: a draft from the planner, before the plan review, `Approved by:` at it, `Base:` at the branch, `## Corrections` at the plan and diff gates, `## Provisional decisions` for each decision made for now, and each `## Revision` with its own `Approved by:`; named for the branch with no ticket | `implement-change` on resume and at step 8 (`Depth:`, and `## Corrections` for a lowered depth), `work` and the session-start line (`Approved by:`), `pr-create` (`Base:`, `Approved by:`, `## Provisional decisions`), `commit` (the reason) | Not cleared by the tools |

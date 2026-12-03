@@ -10,7 +10,7 @@ description: >
 argument-hint: "[revise] <page ID | URL | file | text>"
 metadata:
   author: lasp-dev
-  version: 1.0.2
+  version: 1.1.0
 ---
 
 Every question, and every file it writes, follows `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin root>/…` in a file this skill reads starts there.
@@ -163,7 +163,8 @@ them back.
    a space and parent proposed from the project's `wiki.md` for a new page
    with why, or asked for when it names none for this kind of page,
    or the diff of `notes.md` against `draft.md` and what the write drops for a page given; name a
-   cleared source and the prompt at the call. Ask **Publish to <page title>** (Recommended),
+   cleared source, and write the plan file, its one item the create or the update. Ask **Publish
+   1 to <page title>** (Recommended),
    **Change it**, **Paste it myself**, or **Stop**. On Publish, one `confluence_create_page` or
    `confluence_update_page`, made once and never retried, with `content_file` the absolute path
    of `draft.md` (inline `content` when the server refuses the path), `content_format:

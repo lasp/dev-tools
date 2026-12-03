@@ -9,7 +9,7 @@ argument-hint: "[planned | duplicates | links | estimates | pulls]"
 disable-model-invocation: true
 metadata:
   author: lasp-dev
-  version: 1.4.0
+  version: 1.5.0
 ---
 
 Every question, and every file it writes, follows `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin root>/…` in a file this skill reads starts there.
@@ -123,7 +123,8 @@ write plan; **Choose groups**, typed under Other; **Stop**, the report kept in `
 **Let's discuss**. Without the write tools, say so in one line and offer only the report.
 **Apply them** and **Choose groups** choose what the plan holds; neither is a yes to it. Build the
 plan, show it and ask its gate, then stop: nothing is written before the person answers that gate
-with **Write all** or **Drop some**.
+with **Write all <n>**. **Drop some** shows the plan again without those items and asks again, as
+`write-plan.md` says.
 
 The plan, as `${CLAUDE_PLUGIN_ROOT}/skills/using-jira/write-plan.md` sets out, holds an item per
 upheld action, the evidence beside it in a clause:

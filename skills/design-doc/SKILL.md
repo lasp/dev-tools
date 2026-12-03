@@ -9,7 +9,7 @@ description: >
 argument-hint: "[revise] <page ID | URL | file | text> [change]"
 metadata:
   author: lasp-dev
-  version: 1.1.1
+  version: 1.2.0
 ---
 
 Every question, and every file it writes, follows `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin root>/…` in a file this skill reads starts there.
@@ -220,10 +220,8 @@ them back.
    - **What the write drops**: each macro, layout and inline comment the second read listed,
      other than the `drawio` macros the draft carries, and every mention and image on the page, as "Writing to Confluence" says; page history
      keeps them.
-   - **The prompt that follows**: Claude Code asks again at the call, as the plugin's hook asks
-     at every Confluence write; a no there writes nothing.
-
-   Ask **Publish to <page title>** (Recommended), **Change it**, **Paste it myself**, or
+   Write the plan file, its one item the `confluence_update_page`, as "Writing to Confluence"
+   says. Ask **Publish 1 to <page title>** (Recommended), **Change it**, **Paste it myself**, or
    **Stop**. On Publish, write as "Writing to Confluence" sets out: read the page's version
    again, and when it moved, read, diff and ask again; then one `confluence_update_page` with the
    new title, `content_file` the absolute path of `draft.md` (inline `content` from the same file
@@ -235,9 +233,10 @@ them back.
    `confluence_create_page`; without it, say why as the update's gate does, and hand over
    `draft.md` to paste. Otherwise propose a parent
    from the area's page under "Technical Documentation", with why, and ask the person to confirm
-   it or name another. The gate names the space, the parent and the title, and that Claude Code
-   asks again at the call; its yes is to that one `confluence_create_page`, with the body and
-   format the update takes (the create takes no version comment), made once and never retried. A
+   it or name another. The gate names the space, the parent and the title, its plan file holds the
+   one `confluence_create_page`, and its yes, **Publish 1 to <page title>**, is to that call,
+   with the body and format the update takes (the create takes no version comment), made once and
+   never retried. A
    failure hands over `draft.md` to paste. Read it back and give the URL. Save the new page's ID
    in `frame.md`, and rename the slug directory to it, so a later run or `revise` updates the
    page rather than creating another.

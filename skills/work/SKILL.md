@@ -7,7 +7,7 @@ description: >
 argument-hint: "[ticket key or issue number | PR number | nothing]"
 metadata:
   author: lasp-dev
-  version: 1.9.2
+  version: 1.9.3
 ---
 
 # Work

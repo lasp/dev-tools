@@ -8,7 +8,7 @@ description: >
 user-invocable: false
 metadata:
   author: lasp-dev
-  version: 1.4.0
+  version: 1.5.0
 ---
 
 ## The wiki
@@ -164,13 +164,22 @@ this:
   inline comments in everything it replaces that its body does not carry, which `design-doc`'s
   `revise.md` says how to find, and keeps the rest. "Macros and mentions" says how a body carries
   a Jira macro, a mention or an existing diagram. Page history keeps them all; say so.
-- **One gate, and a prompt per call.** Ask as a gate in
-  `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`: write it, change it, or paste it myself.
-  The yes covers the calls the gate showed, such as `revise`'s one write per changed section, and
-  nothing else: a yes to a draft or an earlier write is not a yes to this one. The plugin's
-  `hooks/atlassian-gate.sh` then asks again at every Confluence call that writes, naming the
-  page and, for a section write, its heading, and the gate says so; a no there stops the run,
-  keeping what landed and handing the rest to paste.
+- **One gate, one yes.** Before asking, write `.review/jira-plan.json` at the repository's top
+  level with the Write tool, as `${CLAUDE_PLUGIN_ROOT}/skills/using-jira/write-plan.md`'s "Showing
+  it" says, one item per call the gate shows: `confluence_create_page` with the target `<space_key>
+  <parent_id> <title>`, `-` for no parent; `confluence_update_page` with the `page_id`; and
+  `confluence_update_page_section` with `<page_id> <heading_text>`, each value exactly as the call
+  will send it (`docs/contracts.md`, "The write plan file"). Then ask as a gate in
+  `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`: **Publish <n> to <page title>**, worded
+  exactly so, `<n>` the number of calls; change it; or paste it myself. The yes covers the calls
+  the gate showed, such as `revise`'s one write per changed section, and nothing else: a yes to a
+  draft or an earlier write is not a yes to this one. `hooks/approval.sh` records the yes in
+  `.review/jira-approval.json` and its message lists the calls; check it names them, as
+  `write-plan.md`'s "Running it" says. The plugin's `hooks/atlassian-gate.sh` then allows those
+  calls, and asks at any other Confluence write, a page move included, naming the page and, for a
+  section write, its heading; a no there stops the run, keeping what landed and handing the rest
+  to paste. Remove the record, `rm -f "$(git rev-parse --show-toplevel)/.review/jira-approval.json"`,
+  as the whole command, once the page has been read back or the run stops.
 - **Check the version.** Read the page's version just before the write; when it moved since the
   diff was shown, read, diff and ask again. The tools take no expected version, so this narrows
   a concurrent edit and does not rule one out.
@@ -182,8 +191,7 @@ this:
   out, its fix included.
 - **A subagent never writes.** It returns the proposed write, and the skill that ran it asks.
 
-Confluence has no approval record, as Jira's write plan has: a publish is one call and a revise a
-few, so the prompt at each call costs little and is kept (`docs/design.md`).
+A publish's record is the Jira record: the `jira-` files cover the whole Atlassian server.
 
 ## Revising a page
 

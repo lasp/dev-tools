@@ -10,7 +10,7 @@ description: >
 argument-hint: "[revise] <repository | page ID | URL | file | text>"
 metadata:
   author: lasp-dev
-  version: 1.1.2
+  version: 1.2.0
 ---
 
 Every question, and every file it writes, follows `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin root>/…` in a file this skill reads starts there.
@@ -178,10 +178,8 @@ page's content in the page's own words, so what they confirm is what readers wil
      against `draft.md`, and what the write drops from it, as "Writing to Confluence" says.
    - **A cleared source**: when `notes.md` opens with a `Controlled:` line, the item and its
      warning, since the page carries its content.
-   - **The prompt that follows**: Claude Code asks again at the call, as the plugin's hook asks
-     at every Confluence write; a no there writes nothing.
-
-   Ask **Publish to <page title>** (Recommended), **Change it**, **Paste it myself**, or
+   Write the plan file, its one item the create or the update, as "Writing to Confluence" says.
+   Ask **Publish 1 to <page title>** (Recommended), **Change it**, **Paste it myself**, or
    **Stop**. On Publish, write as "Writing to Confluence" sets out: for a page given, read its
    version again, and when it moved, read, diff and ask again. Then one call, made once and
    never retried: `confluence_create_page` with the space, the parent and the title, or

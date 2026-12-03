@@ -44,11 +44,10 @@ the sandbox. The Write tool refuses to overwrite a file this session has not rea
 one, remove it first with `rm -f <path>`, a plain command, then write it.
 
 Bash runs scripts and git, and these stay commands: a script's output redirected to a file, such
-as `bash standard_file.sh > .review/standard.md.tmp`; `commit`'s message handed to git with `git
-commit -F - <<'MSG'`; and `write-plan.md`'s `jq` approval record, which holds only fixed-form
-items, tool names and keys. An approval record whose items hold free text, as a GitHub create's
-title does, has its items written with the Write tool and read by `jq` from that file
-(`using-github`'s `issues.md`).
+as `bash standard_file.sh > .review/standard.md.tmp`; and `commit`'s message handed to git with
+`git commit -F - <<'MSG'`. A write plan's items go in its plan file with the Write tool, and the
+approval record is never written by the skill: a hook writes it from the person's yes
+(`using-jira`'s `write-plan.md`, "Running it").
 
 ## What does not change
 

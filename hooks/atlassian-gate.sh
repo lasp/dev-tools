@@ -1,19 +1,16 @@
 #!/usr/bin/env bash
-# PreToolUse on the Atlassian server's tools, whatever the server is named. A read passes. A Jira
-# write of a kind a write plan holds, made by the main session, is allowed only when
-# .review/jira-approval.json at the repository's top level lists that tool with that target: the skill writes it at the person's
-# yes to the plan and removes it when the plan finishes or stops (skills/using-jira/write-plan.md),
-# so asking again at each of a dozen calls adds no check. The record is
-#   {"session": "<session_id>", "t": <epoch seconds>, "items": [{"tool": "<tool>", "target": "<target>"}]}
-# the target being the project_key for jira_create_issue, "<inward_issue_key> <outward_issue_key>"
-# for jira_create_issue_link, "<issue_key> <epic_key>" for jira_link_to_epic, and the issue_key for
-# the rest. A record from another session, older than APPROVAL_TTL seconds, dated in the future,
-# not in that shape, or not listing the call allows nothing, and the call is asked about: an ask
-# prompts in auto mode too, where passing silently would leave the call to the classifier. An ask
-# or deny rule in the person's settings still applies over the allow. Every other call waits for a
-# yes: any Confluence write, a Jira write that deletes, removes, moves or overwrites a comment, an
-# update that uploads local files, a tool the plan does not use, and any write a subagent makes,
-# which never writes.
+# PreToolUse on the Atlassian server's tools, whatever the server is named. A read passes. A write
+# of a kind a write plan holds, made by the main session, is allowed only when
+# .review/jira-approval.json at the repository's top level, from this session and under
+# APPROVAL_TTL seconds old, lists that tool with that target: hooks/approval.sh writes it from the
+# person's yes at the plan's gate (skills/using-jira/write-plan.md), so asking again at each of a
+# dozen calls adds no check. docs/contracts.md, "The Jira approval record", owns its shape and each
+# tool's target. A record that does not allow the call leaves it asked about: an ask prompts in auto
+# mode too, where passing silently would leave the call to the classifier. An ask or deny rule in
+# the person's settings still applies over the allow. Every other call waits for a yes: a Jira write
+# that deletes, removes or moves, an update that uploads local files, a confluence_update_page
+# carrying a parent_id, which moves the page, a tool the plan does not use, and any write a subagent
+# makes, which never writes.
 #
 # A read is a tool whose name, after its jira_ or confluence_ prefix, opens with get_, search,
 # list_, check_, download_ or batch_get_. A tool a later server version adds counts as a write
@@ -52,12 +49,21 @@ case "$attached" in
   ""|"[]") ;;
   *) ask "$op uploads local files to Jira, which no write plan does. Allow it only if you asked for exactly this."; exit 0 ;;
 esac
+if [ "$op" = confluence_update_page ] \
+  && [ "$(printf '%s' "$input" | jq -r '.tool_input | objects | .parent_id != null' 2>/dev/null)" = true ]; then
+  ask "confluence_update_page carries a parent_id, which moves the page, and no write plan moves a page. Allow it only if you asked for exactly this."
+  exit 0
+fi
 case "$op" in
-  jira_create_issue|jira_update_issue|jira_add_comment|jira_create_issue_link|jira_link_to_epic|jira_transition_issue|jira_assign_issue)
+  jira_create_issue|jira_update_issue|jira_add_comment|jira_create_issue_link|jira_link_to_epic|jira_transition_issue|jira_assign_issue|jira_edit_comment|confluence_create_page|confluence_update_page|confluence_update_page_section)
     target=$(printf '%s' "$input" | jq -r --arg op "$op" '.tool_input as $i
       | if $op == "jira_create_issue" then [$i.project_key]
         elif $op == "jira_create_issue_link" then [$i.inward_issue_key, $i.outward_issue_key]
         elif $op == "jira_link_to_epic" then [$i.issue_key, $i.epic_key]
+        elif $op == "jira_edit_comment" then [$i.issue_key, $i.comment_id]
+        elif $op == "confluence_create_page" then [$i.space_key, ($i.parent_id // "-"), $i.title]
+        elif $op == "confluence_update_page" then [$i.page_id]
+        elif $op == "confluence_update_page_section" then [$i.page_id, $i.heading_text]
         else [$i.issue_key] end
       | if all(type == "string" and length > 0) then join(" ") else empty end' 2>/dev/null)
     session=$(printf '%s' "$input" | jq -r '.session_id | strings' 2>/dev/null)
@@ -69,10 +75,11 @@ case "$op" in
          and all(.items[]; type == "object" and (.tool | type) == "string" and (.target | type) == "string")
          and any(.items[]; .tool == $op and .target == $target))' "$record" >/dev/null 2>&1; then
       decide allow "$op is an item of the write plan you approved."
-    else
-      ask "$op is not an item of a write plan you approved in this session: $record does not list it with this target. Allow it only if you asked for exactly this."
+      exit 0
     fi
-    exit 0 ;;
+    case "$op" in
+      jira_*) ask "$op is not an item of a write plan you approved in this session: $record does not list it with this target. Allow it only if you asked for exactly this."; exit 0 ;;
+    esac ;;
 esac
 case "$op" in
   confluence_*)
@@ -88,6 +95,6 @@ case "$op" in
           (if $i.heading_text then "section '\''\($i.heading_text | v)'\''" else empty end),
           (if $i.space_key and ($i.page_id | not) then "in space \($i.space_key | v)" else empty end) ]
         | join(", ") end' 2>/dev/null)
-    ask "$op writes to Confluence${what:+ ($what)}, which asks at every call. Allow it only if it is the write you said yes to at the skill's gate, or asked for yourself." ;;
+    ask "$op writes to Confluence${what:+ ($what)}, and no write plan you approved in this session lists it. Allow it only if it is the write you said yes to at the skill's gate, or asked for yourself." ;;
   *) ask "$op writes to Jira outside a write plan. Allow it only if you asked for exactly this." ;;
 esac

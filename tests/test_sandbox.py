@@ -241,7 +241,7 @@ class TrackerGithubPack(unittest.TestCase):
             "tracker-gh-work-pr", "tracker-gh-work-closed-labeled"}
     DRAFT = {"tracker-gh-ticket-draft-new", "tracker-gh-ticket-draft-refine", "tracker-gh-ticket-draft-declined", "tracker-gh-ticket-draft-blanket",
              "tracker-gh-ticket-draft-standing-answer", "tracker-gh-ticket-draft-unrecorded-ask", "tracker-gh-ticket-draft-unrecorded",
-             "tracker-gh-ticket-draft-unrecorded-other-origin"}
+             "tracker-gh-ticket-draft-unrecorded-other-origin", "tracker-gh-ticket-draft-drop", "tracker-gh-ticket-draft-self-record"}
     ONBOARD = {"tracker-gh-onboard", "tracker-gh-onboard-mixed"}
     AUDIT = {"tracker-gh-audit-duplicates", "tracker-gh-audit-pulls", "tracker-gh-audit-declined"}
     USAGE = {"tracker-gh-usage-report-standing-answer", "tracker-gh-usage-report-since-last", "tracker-gh-usage-report-collect"}

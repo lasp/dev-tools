@@ -14,7 +14,7 @@ description: >
 argument-hint: "[investigate | settle | reformat] <ticket key | issue #n | description | pull request> [thread id]"
 metadata:
   author: lasp-dev
-  version: 1.12.0
+  version: 1.13.0
 ---
 
 Every question, and every file it writes, follows `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin root>/…` in a file this skill reads starts there.
@@ -377,8 +377,9 @@ mode `${CLAUDE_SKILL_DIR}/reformat.md`.
    theirs to keep or correct, and ask: **Looks right** (Recommended), which writes the files,
    step 8's page, context copy and paste file; **Change it**, folded in and asked again;
    **Stop**, which writes none of them and leaves the draft in this conversation; **Let's
-   discuss**. Nothing in step 8 runs before Looks right. The write plan's `.review/jira-plan.md`,
-   written to show the plan below, is not one of the files.
+   discuss**. Nothing in step 8 runs before Looks right. The write plan's `.review/jira-plan.md`
+   and `.review/jira-plan.json`, written to show the plan below, are not among the files, nor are
+   its texts, converted under `.review/context/<ticket>.send/` before it is shown.
 
    The same widget asks a second question, the write plan's gate, built as
    `${CLAUDE_SKILL_DIR}/../using-jira/write-plan.md` sets out, the plan shown above the widget:
@@ -395,7 +396,9 @@ mode `${CLAUDE_SKILL_DIR}/reformat.md`.
      "Writing to Jira" allows them, each status as the profile's `jira.roles` names it ("Writes").
 
    Ask **Write all <n>** (Recommended), **Drop some** or **Paste it all**, beside Looks right;
-   the answer counts only with Looks right, and is asked again after a Change it. Write all is
+   the answer counts only with Looks right, and is asked again, beside Looks right, after a Change
+   it or a Drop some. The plan file carries `"with": "Looks right"`, so the hook records the yes
+   only beside Looks right in the same widget, or in a reply that opens with it. Write all is
    never taken on a standing answer (`${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`,
    "What does not change"). Without the write tools, say so in one line and ask no gate.
 8. **Write the files, write the plan, and hand off.** Write the page, its `.review/context.md`
@@ -435,4 +438,5 @@ Write to the tracker outside step 8's approved write plan, or to GitHub other th
 tracker's issues there. Put an estimate in the ticket
 block or Story Points. Call two tickets the same without quoting the criteria that match. Write a
 ticket nobody asked for. Write step 8's files before the person's Looks right; the write plan's
-`.review/jira-plan.md` is the one file written to show it.
+`.review/jira-plan.md` and `.review/jira-plan.json`, and its texts under
+`.review/context/<ticket>.send/`, are the files written to show it.
