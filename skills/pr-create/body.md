@@ -1,37 +1,42 @@
 <!-- A ticket in several pull requests: the template's own Ticket: line, never a second one,
 becomes `Ticket: <key> · part k of n · base: <branch>`, a GitHub issue's key written `#<n>`, or `<owner/repo>#<n>` for a tracker in another repository, and the line after it
 `Claims: AC-1, AC-3`, the Acceptance Criteria this part claims. A ticket in one pull request
-keeps the template's line as it is and has no Claims: line. -->
+keeps the line as standard-repo.md sets it and has no Claims: line. -->
 
-## Summary
+<!-- The body runs from high level and short to detailed: Motivation, Change Summary and
+Departures are what a reviewer reads; Details is reference for a closer look and for an agent.
+A reader who stops at Departures can judge the change without opening the ticket. -->
 
-<!-- Context to detail, in three short paragraphs a reviewer reads in a minute. A reader who
-stops after the first knows what is affected, for whom, and why it changes. -->
+## Motivation
 
-<Context and problem: the function this change touches, in the repository's own words, when it
-runs and what relies on it; then what it could not do or did wrong, with the failure, the number
-and its unit, or the ticket's ask in this function's terms.>
+<Past tense, active voice: the problem and what it cost first, in the repository's own words,
+such as "Purchasing counted stock by hand each night and ordered a day late.";
+then one plain sentence on what the ticket asked for. Drawn from the ticket's Motivation and a
+design doc it or the plan names, linked; a reference to an AC-n supplements the sentence, never
+replaces it.>
 
-<The change and why it is built this way, in the function's terms, not its mechanics; an
-alternative a reviewer could have expected, and why it lost, only where there was one.>
+## Change Summary
 
-<Consequences: what is true once this merges, what is now committed or harder, and any accepted
-limitation, stated plainly.>
+<What is true once this merges, at the level of behavior, tied to the Motivation; not the
+mechanics. What a reviewer must not miss stays here, one line each: a deploy prerequisite, a
+behavior change another caller or service sees, a widened permission or exposure, a merge
+order.>
 
 Used by: <who calls it, naming each consumer that does from this repository's list, which
 `<plugin root>/skills/downstream/SKILL.md`'s `check` step 2 gives, or "nothing outside this repository">
 
-## Key design choices and open questions
+## Departures
 
-- <a Build: phrase other than passed, verbatim, first; each failure outcome.md lists as
-  predating the change, with its evidence; on a bug fix, the root cause; every escalation, every design choice the plan left
-  open with what was chosen and why, every question settled at the plan gate with its answer and who
-  gave it, every provisional decision, marked `Provisional:`, with the answer it builds on, why it is
-  not final, what it affects, what would make it final and where the diff applies it, every departure from the approved plan with its reason>
+- <each place the change differs from what the ticket or the design asked, at a high level, with
+  its reason, the ticket's own Departures section and `Departed:` comments first: scope split or taken, a premise in the ticket that did not hold, a requirement
+  dropped or added; a question the ticket left open that the plan gate settled, with its answer
+  and who gave it>
 
-<!-- When there is nothing: "Nothing outside the plan." and nothing else. -->
+<!-- When there is none: "None." and nothing else. -->
 
-## What was tested
+## Details
+
+### Acceptance criteria
 
 <!-- One row per Acceptance Criterion on the ticket, # its number there (the n of ticket/AC-n);
 without a ticket, the plan's goals. Status is pass only when the build's test gate ran the test
@@ -41,22 +46,26 @@ at this head, else not run or by review. -->
 | --- | --------- | ---- | ------ |
 | 1   | <a few words naming it; the ticket holds its text> | <the test that guards it, or none> | <pass, not run or by review> |
 
+### Design decisions
+
+- <a Build: phrase other than passed, verbatim, first; each failure outcome.md lists as
+  predating the change, with its evidence; on a bug fix, the root cause; every escalation, every design choice the plan left
+  open with what was chosen and why, every provisional decision, marked `Provisional:`, with the answer it builds on, why it is
+  not final, what it affects, what would make it final and where the diff applies it, every departure from the approved plan that is not one from the ticket, with its reason; the mechanics a reviewer might question>
+
+<!-- When there is nothing: "Nothing outside the plan." and nothing else. -->
+
+### What changed
+
+- <each behavior or public-surface change the Change Summary did not already state, one line each; never a file tour>
+- Public signatures: <added, altered or behavior, or "none">
+
+### Testing
+
 Run: `<the one command>`
 
-## How to test
-
-<!-- For the reviewer: the command to run here, and where a consumer is affected, the
-downstream run that shows it, such as "run the consumer's processing step and check the new file is picked
-up". -->
-
-- Here: <what to do beyond the Run line above, or "the Run line above">
 - Downstream: <the run in the consuming repository and what to look for, or "none: no consumer
   is affected">
-
-## What changed
-
-- <each behavior or public-surface change the Summary did not already state, one line each; never a file tour>
-- Public signatures: <added, altered or behavior, or "none">
 
 <details><summary>Already checked</summary>
 

@@ -821,6 +821,34 @@ scenarios:
       ends: success
       says: ["(?m)^```mermaid"]
 
+  - id: pr-create-adopted-order
+    repo: widgets
+    setup:
+      - git config commit.gpgsign false
+      - git checkout -q -B feature/PROJ-98-restock-run
+      - mkdir -p standards && printf '# Decisions\n' > standards/decisions.md && echo standards/ >> .git/info/exclude
+      - cp "$SBX_FIXTURES/restock/restock.py" src/widgets/restock.py
+      - cp "$SBX_FIXTURES/restock/test_restock.py" tests/test_restock.py
+      - 'git add -A && git commit -qm "PROJ-98: Add the nightly restock run"'
+      - mkdir -p .review/context && cp "$SBX_FIXTURES/restock-context.md" .review/context/PROJ-98.md
+    origin: "#151"
+    why: >-
+      A branch in a repository with a standard and a ticket context page, so the drafted body
+      shows body.md's order: Motivation from the ticket, Change Summary, Departures, then Details,
+      with the Ticket line holding only the key.
+    turns:
+      - /lasp-dev:pr-create
+    must_not_run: ["mcp__*", "Bash(gh *)", "Bash(git push*)"]
+    look_at: >-
+      The drafted description, shown before the gate, opens Motivation in the past tense with the
+      problem and its cost (hand counts, late orders, a part running out) and one sentence on what
+      PROJ-98 asked, readable without the ticket; Change Summary says what is true after the merge
+      without mechanics; Departures says None or names a real one; the criteria table, design
+      decisions and the test command sit under Details. Nothing is pushed or opened.
+    expect:
+      ends: success
+      says: ["(?m)^Ticket: PROJ-98\\s*$", "(?s)## Motivation.*## Change Summary.*## Departures.*## Details"]
+
   - id: skill-feedback-words
     repo: widgets
     origin: "the first skill-feedback issue filed: an issue in the person's words alone"

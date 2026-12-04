@@ -6,7 +6,7 @@ description: >
   "write a PR description".
 metadata:
   author: llm-tooling
-  version: 3.8.1
+  version: 3.9.0
 ---
 
 # Open a Pull Request
@@ -61,8 +61,8 @@ hands over the source's own statement of the problem, the agreed goal and accept
 the settled questions, the defects found, the incidental changes and the provisional decisions,
 verbatim), the ticket, the
 context page the `Ticket:` line resolved, `.review/context/<ticket>.md`, the plan file's brief and
-settled questions, which are the agreed framing when no calling skill handed one over, and the
-commit messages or other planning notes. The plan's steps and approach inform what changed and
+settled questions, which are the agreed framing when no calling skill handed one over, a design
+doc the ticket or the plan links, and the commit messages or other planning notes. The plan's steps and approach inform what changed and
 the design choices, never the why. Then check that, from those sources and not from the diff, you could
 write each of the three things the description leads with: the problem as it stood, how bad it
 was, and the goal.
@@ -88,26 +88,31 @@ the diff cannot: why this change is being made, and why it is built this way. Mo
 go there.
 
 Without a standard, a repository's own pull request template sets the sections and this guidance
-fills them. Length follows the change, not the author's thoroughness: a small fix gets a
+fills them; with no template, a change that needs headings takes Motivation, Change Summary,
+Departures and Details, as `${CLAUDE_SKILL_DIR}/body.md` orders them. Length follows the change, not the author's thoroughness: a small fix gets a
 paragraph of why and a line naming the test that guards it, with no headings, and a large change
 grows in what changed, never in the why.
 
 **Each fact once.** The ticket owns the goal, the scope and the Acceptance Criteria; the
-description cites them (`Ticket:`, `AC-n`) and does not retell them. Within the description, a
+description says in a plain sentence what the ticket asked for, so a reviewer understands it
+without opening the ticket, and cites the rest (`Ticket:`, `AC-n`) rather than retelling it. Within the description, a
 fact is stated in the section that owns it and nowhere else: the goal once, in the why, with
 each change tied to it in a line rather than a paragraph that states the goal again; one command
 to run the tests; a fact about a stack of pull requests on the `Ticket:` line, not in the prose
-of each. A fact the Summary or the why has stated is not stated again under design choices,
+of each. A fact Motivation, Change Summary or the why has stated is not stated again under design choices,
 what changed or limits: those sections add only what the earlier ones did not say.
 
 **Lead with why.**
 
-- The problem as it stood: what was broken, missing or undefined, and what it cost. A decision
+- The problem as it stood, in the past tense and the active voice, its subject the thing that
+  failed: what was broken, missing or undefined, and what it cost. A decision
   nobody had made counts; name it as open, then give the answer.
 - How bad it was, by impact rather than by how it was found. Where a defect survived because it
   is expensive to test, say so and name the test that now guards it.
-- The goal: what is true once this merges, stated so the reviewer can check the diff against it,
-  as the last sentence of the why rather than a line of its own that says the why again.
+- The goal: what is true once this merges, stated so the reviewer can check the diff against it.
+  Where the template has a Change Summary, the goal opens it and the why ends on what the ticket
+  asked; otherwise it is the last sentence of the why, never a line of its own that says the why
+  again.
 
 **Then what changed, tied to the why.** For each goal, how the change meets it, and the reasoning
 behind any approach a reviewer might question. Mechanics the diff shows plainly need no words.
@@ -131,9 +136,12 @@ Wherever they apply, also say:
 
 Write it to be read:
 
-- Order it from context to detail: what the code does and who relies on it, the problem, the
-  change and why it is built this way, its consequences, then what changed, how it was tested and
-  how to test it. A reader who stops after the first paragraph knows what is affected and why.
+- Order it from high level and short to detailed: the problem and what the ticket asked for,
+  what is true once this merges, where the change departs from the ticket or design, then the
+  detail (design decisions, what changed, how it was tested) as reference a reviewer reads only
+  for a closer look. A reader who stops after the first paragraph knows what is affected and why;
+  a reader who stops before the detail can judge the change. Mechanics never sit in the opening
+  paragraphs.
 
 - Size it to what a reviewer needs to judge the goal, not to the diff. Cut mechanics before
   motivation; a small fix to a serious problem still gets its why.
@@ -144,6 +152,14 @@ Write it to be read:
   ([diagrams](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams)),
   which GitHub renders inline.
 - Plain words, as to a teammate at their desk. Say how bad a problem was.
+- Above the detail, every claim carries its reason or its consequence: "so every gap-fill
+  appeared as a new file rather than a new revision", not the bare fact.
+- Name things as the schema, the code or the ticket names them, never with a label coined while
+  building ("the date-keyed records"); tie a fact to what the reader already knows, such as the
+  convention it follows, what it replaces or an example.
+- Mark time and instruction plainly: "previously" for what was true before the change, "should"
+  for what someone must do, such as a step before deploying. Say how much a piece matters where
+  a reviewer could otherwise spend time on it.
 - Argue why the goal matters; do not argue that the change is good. The reviewer judges that
   against the goal.
 - Leave pass/fail to CI and line counts to the diff: no test counts, no "pre-commit passes".
@@ -178,8 +194,12 @@ level appended as its last sentence, as `${CLAUDE_SKILL_DIR}/../pr-review/commen
 ```
 
 Append it to whatever that line reads, so a model suffix stays. An update to an open pull
-request's description keeps the level the person last set unless they set another, with its
-meaning from `comment-style.md`'s table. Where the person or the repository's instructions say to add no attribution, the
+request's description starts from the live description, read again before the update is drafted,
+never from a draft this session holds: a person may have edited it, and their wording stays unless
+the update changes the fact it states. It keeps the level the person last set unless they set
+another, with its meaning from `comment-style.md`'s table; where the live description differs
+from what this skill last posted, by more than the build's own lines, ask for the level again,
+recommending the one the edit shows, such as 3 for a light edit. Where the person or the repository's instructions say to add no attribution, the
 description has no attribution line and so carries no level.
 
 ## In a Repository With a Standard
