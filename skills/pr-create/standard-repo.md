@@ -48,7 +48,7 @@ not written from the diff:
   issue and not this repository's `#<n>`; Motivation draws on the issue's Motivation, or its
   body without one. Never `Closes #<n>` or another
   closing keyword, since a ticket may take more than one pull request. Read a context page's first line
-  on its own before the rest (`<plugin root>/skills/writing/references/short.md`, "Controlled content"). A context page that opens with a `Controlled:` line
+  on its own, then the whole page unless that line is a `Controlled:` line (`<plugin root>/skills/writing/references/short.md`, "Controlled content"). A context page that opens with a `Controlled:` line
   puts its key on the line and nothing in Motivation yet: name only the key, where it sits and the warning, quoted,
   describe nothing of it, not even where you stopped, and ask whether to read the page; on a yes,
   read the rest of it. A ticket the block lists as `Withheld:` puts its key on the line and nothing
