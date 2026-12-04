@@ -32,7 +32,8 @@ After the `<details>` block, end the body with the generated-with line, carrying
 the level as `pr-create`'s "The AI Assistance Level" says (D-013); add no other authorship line. Five parts are
 not written from the diff:
 
-- **The `Ticket:` line.** The template's line stays in every body, even where the title or
+- **The `Ticket:` line.** The body's first line: the template's own, or `Ticket: <key>` where there is
+  no template, since `body.md` has none. It stays in every body, even where the title or
   Motivation names the ticket, since `scripts/record.py` finds the ticket only on it. The key the context page is filed under
   (`.review/context/<ticket>.md`), or without a context page the key from the branch name, after
   a `feature/`-style prefix if there is one, in any letter case, upper-cased unless the pattern matches it as written, and nothing after it
