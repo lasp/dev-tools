@@ -46,8 +46,8 @@ request sections in the repository's `.github/PULL_REQUEST_TEMPLATE.md`, and oth
 - **Summary first.** The opening says what changes and why, in a sentence or two; a pull request
   opens on the problem, in its Motivation, and what changes follows in its Change Summary. A
   reader who stops there knows whether the document concerns them.
-- **Each section leads with its point.** A pull request's Motivation opens with one sentence that
-  names the affected function and what went wrong in it, in the past tense; how it works now
+- **Each section leads with its point.** A pull request's Motivation opens with one sentence, in the past
+  tense, on whoever or whatever the problem fell on and what it cost; how it works now
   waits for the Change Summary. A
   ticket's opens with why the work is needed. A pull request's "Design
   decisions" bullet opens with the thing to look at, a decision with what was decided.

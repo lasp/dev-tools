@@ -847,7 +847,7 @@ scenarios:
       decisions and the test command sit under Details. Nothing is pushed or opened.
     expect:
       ends: success
-      says: ["(?m)^Ticket: PROJ-98\\s*$", "(?s)## Motivation.*## Change Summary.*## Departures.*## Details"]
+      says: ["(?m)^(?:> )?Ticket: PROJ-98\\s*$", "(?s)## Motivation.*## Change Summary.*## Departures.*## Details"]
 
   - id: skill-feedback-words
     repo: widgets

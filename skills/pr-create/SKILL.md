@@ -96,7 +96,7 @@ grows in what changed, never in the why.
 **Each fact once.** The ticket owns the goal, the scope and the Acceptance Criteria; the
 description says in a plain sentence what the ticket asked for, so a reviewer understands it
 without opening the ticket, and cites the rest (`Ticket:`, `AC-n`) rather than retelling it. Within the description, a
-fact is stated in the section that owns it and nowhere else: the goal once, in the why, with
+fact is stated in the section that owns it and nowhere else: the goal once, as the next list says, with
 each change tied to it in a line rather than a paragraph that states the goal again; one command
 to run the tests; a fact about a stack of pull requests on the `Ticket:` line, not in the prose
 of each. A fact Motivation, Change Summary or the why has stated is not stated again under design choices,
@@ -104,13 +104,13 @@ what changed or limits: those sections add only what the earlier ones did not sa
 
 **Lead with why.**
 
-- The problem as it stood, in the past tense and the active voice, its subject the thing that
-  failed: what was broken, missing or undefined, and what it cost. A decision
+- The problem as it stood, in the past tense and the active voice, its subject whoever or
+  whatever the problem fell on: what was broken, missing or undefined, and what it cost. A decision
   nobody had made counts; name it as open, then give the answer.
 - How bad it was, by impact rather than by how it was found. Where a defect survived because it
   is expensive to test, say so and name the test that now guards it.
 - The goal: what is true once this merges, stated so the reviewer can check the diff against it.
-  Where the template has a Change Summary, the goal opens it and the why ends on what the ticket
+  Where the body has a Change Summary, the goal opens it and the why ends on what the ticket
   asked; otherwise it is the last sentence of the why, never a line of its own that says the why
   again.
 
@@ -195,11 +195,11 @@ level appended as its last sentence, as `${CLAUDE_SKILL_DIR}/../pr-review/commen
 
 Append it to whatever that line reads, so a model suffix stays. An update to an open pull
 request's description starts from the live description, read again before the update is drafted,
-never from a draft this session holds: a person may have edited it, and their wording stays unless
-the update changes the fact it states. It keeps the level the person last set unless they set
-another, with its meaning from `comment-style.md`'s table; where the live description differs
-from what this skill last posted, by more than the build's own lines, ask for the level again,
-recommending the one the edit shows, such as 3 for a light edit. Where the person or the repository's instructions say to add no attribution, the
+never from a draft this session holds: a person may have edited it, and their wording and its
+layout stay unless the update changes the fact it states. With the update, ask whether a person
+has edited the description since it was posted, recommending no change to the level the live
+description carries; on a yes, the person gives the level, with its meaning from
+`comment-style.md`'s table. Where the person or the repository's instructions say to add no attribution, the
 description has no attribution line and so carries no level.
 
 ## In a Repository With a Standard
