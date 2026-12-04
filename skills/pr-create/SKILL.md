@@ -196,9 +196,9 @@ level appended as its last sentence, as `${CLAUDE_SKILL_DIR}/../pr-review/commen
 Append it to whatever that line reads, so a model suffix stays. An update to an open pull
 request's description starts from the live description, read again before the update is drafted,
 never from a draft this session holds: a person may have edited it, and their wording and its
-layout stay unless the update changes the fact it states. With the update, ask whether a person
-has edited the description since it was posted, recommending no change to the level the live
-description carries; on a yes, the person gives the level, with its meaning from
+layout stay unless the update changes the fact it states. Before showing the update, ask whether
+a person has edited the description since it was posted, recommending no change to the level the
+live description carries, or 5/5 where it carries none; on a yes, the person gives the level, with its meaning from
 `comment-style.md`'s table. Where the person or the repository's instructions say to add no attribution, the
 description has no attribution line and so carries no level.
 

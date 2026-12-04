@@ -124,8 +124,8 @@ writes, such as tickets, plans, commit messages and reports, carries none. The s
 The attribution line says who posted the text, never that anyone read it: a level below 5 is the
 only sign of human review. The default is **5/5**: the skill wrote the text and nobody has read
 it. When the person says how much they wrote or edited the text, the line carries the level they
-name; a skill never lowers it on its own reading of the text. An update to text already posted
-asks whether a person edited it since, as `pr-create`'s "The AI Assistance Level" says. The draft is shown with its level,
+name; a skill never lowers it on its own reading of the text. An update to a pull request description
+already posted asks whether a person edited it since, as `pr-create`'s "The AI Assistance Level" says. The draft is shown with its level,
 so the person can change it. On every surface the level is the last sentence of the attribution
 line, written `AI assistance level: <n>/5 (<meaning>).` with the meaning from this table, so a
 reader without the plugin understands it; a person's 3 reads `AI assistance level: 3/5 (lightly
