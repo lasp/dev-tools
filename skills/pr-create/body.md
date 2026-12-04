@@ -3,6 +3,8 @@ becomes `Ticket: <key> · part k of n · base: <branch>`, a GitHub issue's key w
 `Claims: AC-1, AC-3`, the Acceptance Criteria this part claims. A ticket in one pull request
 keeps the line as standard-repo.md sets it and has no Claims: line. -->
 
+Ticket: <key, as standard-repo.md sets it: the template's own line where it has one, never a second; no line in a repository without a standard>
+
 <!-- The body runs from high level and short to detailed: Motivation, Change Summary and
 Departures are what a reviewer reads; Details is reference for a closer look and for an agent.
 A reader who stops at Departures can judge the change without opening the ticket. -->

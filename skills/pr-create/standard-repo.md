@@ -5,7 +5,7 @@
 says.
 
 Such a repository has adopted the standards workflow. Fill
-`<plugin root>/skills/pr-create/body.md` below the `Ticket:` line of the template the profile's `template`
+`<plugin root>/skills/pr-create/body.md`, its `Ticket:` line being the one of the template the profile's `template`
 names (`python3 "<plugin root>/scripts/profile.py" <owner/repo> --field template`, with
 `<owner/repo>` the `origin` remote's), `<standard>/templates/<name>/PULL_REQUEST_TEMPLATE.md`, `<standard>` being what
 `python3 "<plugin root>/scripts/profile.py" --standard` prints. When either exits 1 for a reason
@@ -32,8 +32,7 @@ After the `<details>` block, end the body with the generated-with line, carrying
 the level as `pr-create`'s "The AI Assistance Level" says (D-013); add no other authorship line. Five parts are
 not written from the diff:
 
-- **The `Ticket:` line.** The body's first line: the template's own, or `Ticket: <key>` where there is
-  no template, since `body.md` has none. It stays in every body, even where the title or
+- **The `Ticket:` line.** The body's first line, as `body.md` opens. It stays in every body, even where the title or
   Motivation names the ticket, since `scripts/record.py` finds the ticket only on it. The key the context page is filed under
   (`.review/context/<ticket>.md`), or without a context page the key from the branch name, after
   a `feature/`-style prefix if there is one, in any letter case, upper-cased unless the pattern matches it as written, and nothing after it
