@@ -14,7 +14,7 @@ description: >
 argument-hint: "[investigate | settle | reformat] <ticket key | issue #n | description | pull request> [thread id]"
 metadata:
   author: lasp-dev
-  version: 1.12.0
+  version: 1.13.0
 ---
 
 Every question, and every file it writes, follows `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin root>/…` in a file this skill reads starts there.
@@ -154,6 +154,23 @@ mode `${CLAUDE_SKILL_DIR}/reformat.md`.
    comments cannot be read, ask whether it has one. On `Markup: damaged`, add one line after the
    opening block naming the lines that may be run together in Jira, to check there.
 
+   **A ticket already in work or closed.** A Jira ticket whose status is the implementation
+   status `--defaults --field jira.roles.implementation` prints, or one of the statuses
+   `--defaults --field jira.pr_statuses` prints, is in work; on a GitHub tracker, an open issue
+   with an assignee, or carrying the label `issue_tracker.roles.implementation` or one of
+   `issue_tracker.pr_statuses` names. Its developer owns its scope, and a change to it under them
+   restarts their work and its review. The opening block's type · status line then adds
+   `in work: <assignee, or no assignee>`. Every scope question on it, at steps 3 and 6, recommends
+   a follow-up or the ticket that owns the work, never widening it: its goal, scope or an
+   acceptance criterion changes only on an option the person chooses that names the ticket as in
+   work, never one marked recommended. A Jira ticket in the finished or abandoned status, or a
+   closed GitHub issue, is closed: show the opening block, say its description is not changed, and
+   ask, running nothing else before the answer: **Draft a follow-up** (Recommended), which goes on
+   from step 2 as a new ticket from the request, under its own slug, linked `relates to` the
+   closed one and naming it in Motivation; or **Stop**. Where the statuses print `not yet
+   recorded`, ask the person whether the ticket is in work, closed or neither. `settle` mode
+   records what the work did on a ticket in work or closed, and this rule does not limit it.
+
    Then show the opening block, and nothing before it:
 
    ```
@@ -235,7 +252,13 @@ mode `${CLAUDE_SKILL_DIR}/reformat.md`.
        ticket, Actions proposed lists merging it into <ticket key>, as `using-jira`'s "Merging
        two tickets" sets out: this option keeps <ticket key>, and **Draft this ticket** on an
        upheld `same` keeps the source and merges <ticket key> into it. The option's description
-       names the ticket that section recommends keeping.
+       names the ticket that section recommends keeping. When <ticket key> is in work or closed,
+       as step 1 defines them, the option says so and is never recommended, and **Draft this
+       ticket** keeps both, linked `relates to`, merging neither.
+     - **Draft a follow-up**, when the source is a ticket in work whose request adds to its goal:
+       recommended, it drafts the addition as a new ticket, as step 1's closed path does, and the
+       goal searched for stays the ticket's own. **Widen <assignee>'s ticket in work** is offered
+       beside it, never recommended, and only that option makes the addition the ticket's goal.
      - **Split**, recommended when the reports show two goals or the rough size is at or above
        an estimate of 8, at which a ticket is split before work starts, proposes the
        pieces, each a goal in one line, in the order they must land and which can go in
@@ -348,7 +371,8 @@ mode `${CLAUDE_SKILL_DIR}/reformat.md`.
    follow-up**, recommended when none does, which adds a follow-up ticket to the write plan
    (`using-jira`, "A follow-up ticket") from what the session holds, with nothing more asked;
    **Out of scope: a boundary**, a Technical Requirement that the change leaves it as it is. Left
-   out with neither, or **Drop**, is typed under Other.
+   out with neither, or **Drop**, is typed under Other. On a ticket in work (step 1), In scope
+   reads **In scope: changes <assignee>'s ticket in work**, never recommended.
 
    Fold each answer into the draft as it lands: a design choice into Technical Requirements with
    its source (`(<name>, <date>)`), a criterion, a boundary, a Related Out of Scope Tickets
@@ -434,5 +458,6 @@ such as a typo fix, say so and stop.
 Write to the tracker outside step 8's approved write plan, or to GitHub other than a GitHub
 tracker's issues there. Put an estimate in the ticket
 block or Story Points. Call two tickets the same without quoting the criteria that match. Write a
-ticket nobody asked for. Write step 8's files before the person's Looks right; the write plan's
-`.review/jira-plan.md` is the one file written to show it.
+ticket nobody asked for. Outside `settle` mode, change a closed ticket's description, or widen
+the scope of one in work on any option but the one step 1 says. Write step 8's files before the
+person's Looks right; the write plan's `.review/jira-plan.md` is the one file written to show it.
