@@ -87,7 +87,7 @@ Pinned by: tests/test_where.sh::"no key and a matching Branch: line uses the pag
 
 ## The Already checked block
 
-Version: 10
+Version: 11
 
 Fields: the `<details><summary>Already checked</summary>` block of a built pull request's body,
 which `skills/pr-create/body.md` places last, at the end of Details, after Motivation, Change
@@ -105,7 +105,8 @@ recorded, this session also <edits> while its build was recorded here`, where `<
 ` and ` one `edited <repository>` per repository, an attempt included, named by its top-level directory's name and never by a path or remote,
 and `Tokens since the build started: not recorded` (version 10). A pattern a
 profile leaves out takes the default profile's value as every left-out key does. Optional: `Depth:`, one of light, standard or
-deep, read into the record's `inner.depth` (version 2); `Reopened:`, one line per reopened thread or `session-<pr>-<n>` reopen, read into the list
+deep, read into the record's `inner.depth` (version 2), a parenthetical note after it, such as
+`standard (review round on 5e1b699)`, dropped (version 11); `Reopened:`, one line per reopened thread or `session-<pr>-<n>` reopen, read into the list
 `inner.reopened` (version 3); `Nominated:` and `Procedure:`, the corrections a person made at the
 plan and diff gates, read into `inner.nominated` and `inner.procedure` (version 4); `Reproduced:` and
 `Ripple:`, read into `inner.reproduced` and `inner.ripple` (version 5); `Rules checked:` and `Declined:`, which its `OPTIONAL_LINES` names,

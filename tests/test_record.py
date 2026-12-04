@@ -723,7 +723,9 @@ class Adjudication(unittest.TestCase):
         self.assertIn('  depth: "light"', lines)
         lines, _ = record.build(PR, [REVIEW], [], BODY, "o/r", "abc1234", issue_comments=[])
         self.assertIn("  depth: none", lines)
-        for depth in ("Light", "deep (raised)", "shallow"):
+        lines, _ = record.build(PR, [REVIEW], [], BODY.replace("Plan:", "Depth: standard (review round on 5e1b699)\nPlan:"), "o/r", "abc1234", issue_comments=[])
+        self.assertIn('  depth: "standard"', lines)
+        for depth in ("Light", "Light (raised)", "deep raised", "shallow", "(x)", "standard (a) x)"):
             with self.assertRaisesRegex(record.Unsupported, f"the 'Depth:' line has '{re.escape(depth)}', not one of light, standard, deep"):
                 record.build(PR, [REVIEW], [], BODY.replace("Plan:", f"Depth: {depth}\nPlan:"), "o/r", "abc1234", issue_comments=[])
 
