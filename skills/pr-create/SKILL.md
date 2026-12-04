@@ -123,7 +123,8 @@ latent bug fixed on the way, a refactor that changes what a caller sees. One lin
 fixes and, where it is not obvious, why it rode along. A serious latent bug is still called
 serious here. A comment reworded or a test tidied needs no line.
 
-Wherever they apply, also say:
+Wherever they apply, also say, each in the section that owns it rather than under a heading of its
+own, where the body has headings:
 
 - behavior changes that reach other callers or services, such as an event emitted again;
 - known limits, and prerequisites not yet verified for deploying or using the change;

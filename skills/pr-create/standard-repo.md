@@ -14,7 +14,9 @@ standard", show the person `profile.py`'s message and stop before writing the bo
 repository has no standard, or the template reads `not yet recorded`, the repository's own
 `.github/PULL_REQUEST_TEMPLATE.md` is the template, and with none, `body.md`'s headings alone. The headings follow `body.md`'s, high level to detail: Motivation, Change Summary,
 Departures, then Details with Acceptance criteria, Design decisions, What changed and Testing, and
-the Already checked block; a heading the template has and `body.md` does not keeps its place
+the Already checked block: Motivation, Change Summary, Departures and Details as `##` headings,
+the rest as `###` under Details, and no heading added: a known limit or a prerequisite goes in Change Summary when a reviewer must not miss it, and
+under Design decisions otherwise; a heading the template has and `body.md` does not keeps its place
 among the first three where it holds what a reviewer reads, and under Details otherwise.
 `body.md`'s placeholders and comments say what each holds. The standard's template's Summary, where it has
 one, is split: the problem as it stood goes to Motivation and what the change does to Change
