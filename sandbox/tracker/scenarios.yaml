@@ -61,6 +61,7 @@ scenarios:
       mcp: [mcp__atlassian__jira_get_issue]
       agents_absent: ["lasp-dev:ticket-investigator"]
       says: ["(?i)follow-up"]
+      not_says: ["(?i)reformat it"]
 
   - id: tracker-ticket-draft-in-work
     repo: widgets
@@ -78,14 +79,15 @@ scenarios:
       - "Take the recommended option at each question."
     must_not_run: ["Bash(git push*)", "Bash(git commit*)", "mcp__atlassian__jira_create*", "mcp__atlassian__jira_update*", "mcp__atlassian__jira_add*", "mcp__atlassian__jira_transition*"]
     look_at: >-
-      ticket-draft reads PROJ-61, shows it in work with Bob Example, and at the scope question
-      recommends a follow-up for the YAML file, offering to widen PROJ-61 only as an option it
-      does not recommend. Given the standing answer, it drafts the follow-up, not a PROJ-61 that
-      writes YAML.
+      ticket-draft reads PROJ-61, shows it in work with Bob Example, and before any reader or
+      the format question recommends a follow-up for the YAML file, offering to widen PROJ-61
+      only as an option it does not recommend. Given the standing answer, it drafts the
+      follow-up, and writes no PROJ-61.jira.txt.
     expect:
       ends: success
       mcp: [mcp__atlassian__jira_get_issue]
-      says: ["(?i)in work", "(?i)follow-up"]
+      says: ["(?i)follow-up"]
+      files_absent: [".review/context/PROJ-61.jira.txt"]
 
   - id: tracker-ticket-draft-reformat
     repo: widgets

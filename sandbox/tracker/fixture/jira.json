@@ -133,7 +133,7 @@
       "story_points": 2,
       "components": ["Loader"],
       "epic": "PROJ-10",
-      "description": "h1. Driving Requirements\nWrite the widgets of an inventory to a JSON file, an object of part number to count, so another tool reads an inventory without parsing the printed report.\n\nh2. Acceptance Criteria\n# An inventory written and read back: the same counts by part.\n# An empty inventory: an empty object.",
+      "description": "ticket-draft: drafted 2026-03-02 by Alice Example · open questions: 0\nh1. Motivation\nThe restock tool re-parsed the printed inventory report to get each part's count, and broke whenever the report's layout changed.\n\n*Impact:*\n* The restock tool reads counts from a file meant for it.\n\nh1. Driving Requirements\nAn inventory is written to a JSON file, an object of part number to count.\n\nh2. Acceptance Criteria\n# An inventory written and read back: the same counts by part.\n# An empty inventory: an empty object.\n\nh1. The code today\n*Touches:* {{src/widgets/inventory.py}}\n*Used by:* nothing outside this repository\n*Missing:*\n* No writer for any file format",
       "comments": [],
       "issuelinks": []
     }
