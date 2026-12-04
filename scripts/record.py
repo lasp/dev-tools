@@ -20,7 +20,7 @@ or with more than one `Ticket:` line, is refused. A
 ticket in several pull requests gives `stack:` from that line's `part k of n · base: <branch>`
 and `claims:` from the `Claims:` line, each `none` when absent. The build, plan, gates and tokens
 are the lines of the body's Already checked block, which must carry them; its optional `Depth:` line,
-one of light, standard or deep, becomes `inner.depth`, `none` when absent, its `Reopened:`
+one of light, standard or deep, with any parenthetical note after it dropped, becomes `inner.depth`, `none` when absent, its `Reopened:`
 lines, one per reopened thread, the list `inner.reopened`, and its optional
 `Rules checked:` and `Declined:` lines become `inner.fired` and `inner.declined`, the build's own
 findings, empty when a line is absent or reads `none`, each entry opening with a finding key's
@@ -952,12 +952,13 @@ def build(
         built = ["build: none", "plan: none", "inner: none"]
     else:
         value = {label: body_line(block, label) for label in REQUIRED_LINES}
-        depth = labeled(block, DEPTH)
+        stated = labeled(block, DEPTH)
+        depth = re.sub(r"\s+\([^()]*\)$", "", stated) if stated is not None else None
         reopened = re.findall(r"^Reopened:[ \t]*(.*?)[ \t]*$", block, re.M)
         if not all(reopened):
             raise Unsupported("a 'Reopened:' line is empty")
         if depth is not None and depth not in DEPTHS:
-            raise Unsupported(f"the '{DEPTH}' line has {depth!r}, not one of {', '.join(DEPTHS)}")
+            raise Unsupported(f"the '{DEPTH}' line has {stated!r}, not one of {', '.join(DEPTHS)}")
         built = [
             f"build: {q(value[BUILD])}",
             f"plan: {q(value[PLAN])}",

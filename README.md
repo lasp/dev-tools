@@ -625,6 +625,18 @@ A pull request that `implement-change` did not build is reviewed all the same. W
 | `revise` | Does not run | Does not run | Runs here and writes into a clone of the named repository (`revise`'s "The standard's repository") | Unchanged |
 | Everything else | Unchanged | Unchanged | Unchanged | Unchanged |
 
+Which checks run where with a `standard:` pointer. The plugin ships no pre-commit hook or CI job
+for a standard: its checks on the ledger and decisions, `scripts/rule_lint.py` and
+`scripts/entries_lint.py`, run inside `onboard` and `revise` when they write the standard, in a
+clone of the standard's repository, with `--repo` the code repository so a rule's scope and
+example are checked against its code. The code repository holds no ledger, so a hook of its own
+that read `standards/`, such as a rule-budget check, has nothing left to check and goes with the
+ledger; a hook that enforces a rule on the code, such as a version check, stays, since the code
+is still there. The standard's repository runs nothing on a hand edit unless it adds its own
+pre-commit or CI job running `rule_lint.py --ledger standards/review-rules.md --decisions
+standards/decisions.md --checks sync,wording,status,fields,budget`, the gates that need no code
+repository; otherwise the next `revise` catches what the edit broke.
+
 ## How the corpus grows
 
 Each kind of file has one home, and one way to change it:
