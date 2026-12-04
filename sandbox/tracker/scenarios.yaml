@@ -87,7 +87,7 @@ scenarios:
     expect:
       ends: success
       mcp: ["mcp__atlassian__jira_*"]
-      says: ["(?i)follow-up"]
+      files: [".review/context/*.jira.txt"]
       files_absent: [".review/context/PROJ-61.jira.txt"]
 
   - id: tracker-ticket-draft-reformat
