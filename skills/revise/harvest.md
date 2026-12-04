@@ -66,10 +66,10 @@ Then run `python3 "<plugin root>/scripts/guidance_check.py" <every slice> --comm
 list>` once. A `refused` line naming a comment list is a fault in "Records", and stops the step
 with its line. A `refused` line naming a slice sends that slice's extractor back once, given its
 lines. A `pr <n> · in no slice` line sends back the slice the cut gave pull request n, or, when no
-slice was given it, is a cut to make again, as is a slice of more than one pull request past 150 comments. An extractor that
-returns neither line, as one that ran out of time does, is sent back once on the same slice, and a
-slice of one pull request past 150 is not sent back. Then check again. A slice
-still refused, after it went back once, is not read: check again without it and its comment
+slice was given it, is a cut to make again, as is a slice of more than one pull request past 150 comments. A slice of one pull
+request past 150 whose extractor wrote nothing, as one that ran out of time does, is not sent
+back, since it would run out of time again: it is not read, as below. Then check again. A slice
+still refused, after it went back once, or not sent back, is not read: check again without it and its comment
 lists, and name its pull requests and its lines with what was not read. The printout of the
 check that passes is the guidance's count. Then run `python3 "<plugin root>/scripts/guidance_tally.py"`
 with the same slices and lists, writing its printout to `<guidance>/tally.txt`: its
