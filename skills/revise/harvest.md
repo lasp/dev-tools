@@ -53,9 +53,10 @@ Read every comment for guidance, apart from how its thread was settled, for the 
 harvested, into its `<guidance>` ("Records"). First remove that directory alone, since its slices
 are numbered afresh. Then cut the repository's comment lists, each `.review/harvest/threads/pr-NNNN/comment-list.json` "Records" wrote, into
 slices of whole pull requests in order of number, each slice adding pull requests until the next
-would take it past 300 comments; a pull request of more than 300 is a slice alone. Run one
+would take it past 150 comments, since a slice of 200 or more often runs past an agent's
+request time limit and writes nothing; a pull request of more than 150 is a slice alone. Run one
 `guidance-extractor` per slice, launched as "Analysts" launches agents, each given its slice's
-comment lists, the standard's ledger, its decisions file, its agent guidance and data conventions
+comment lists, the number of comments they hold, as counted for the cut, the standard's ledger, its decisions file, its agent guidance and data conventions
 files and the instruction file, each path or `none`, the instruction file `none` for another
 repository, whose own is not checked out here, and the path `<guidance>/slice-<n>.json`, n from 1. Never repeat a slice's
 JSON: an extractor that returns `write failed: <error>` could not write it, and you write the JSON
@@ -65,7 +66,9 @@ Then run `python3 "<plugin root>/scripts/guidance_check.py" <every slice> --comm
 list>` once. A `refused` line naming a comment list is a fault in "Records", and stops the step
 with its line. A `refused` line naming a slice sends that slice's extractor back once, given its
 lines. A `pr <n> · in no slice` line sends back the slice the cut gave pull request n, or, when no
-slice was given it, is a cut to make again, as is a slice too large. Then check again. A slice
+slice was given it, is a cut to make again, as is a slice of more than one pull request past 150 comments. An extractor that
+returns neither line, as one that ran out of time does, is sent back once on the same slice, and a
+slice of one pull request past 150 is not sent back. Then check again. A slice
 still refused, after it went back once, is not read: check again without it and its comment
 lists, and name its pull requests and its lines with what was not read. The printout of the
 check that passes is the guidance's count. Then run `python3 "<plugin root>/scripts/guidance_tally.py"`

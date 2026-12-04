@@ -14,7 +14,7 @@ argument-hint: "[prepare [measures] [Confluence page or Jira epic to add] | capt
 disable-model-invocation: true
 metadata:
   author: lasp-dev
-  version: 2.26.0
+  version: 2.27.0
 ---
 
 # Revise the standard
@@ -184,7 +184,7 @@ of the two below.
 
 One report and one diff: one pull request here, from the driver's diff, and, with a clone, one in
 the standard's repository, merged first. Every proposal carries its evidence pointers.
-One `guidance-extractor` per slice of about 300 comments, as `harvest.md`'s "Guidance" cuts them,
+One `guidance-extractor` per slice of about 150 comments, as `harvest.md`'s "Guidance" cuts them,
 and one `thread-analyst` per merged pull request with a record, within `harvest.md`'s cap, run by
 `capture` as pull requests merge; `prepare` runs them for what its own capture reads, and an
 analyst for a loaded record with no block. One
