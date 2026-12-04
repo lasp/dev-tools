@@ -162,16 +162,17 @@ mode `${CLAUDE_SKILL_DIR}/reformat.md`.
    state and the assignee to decide. Its developer owns its scope, and a change to it under them
    restarts their work and its review. The opening block's type · status line then adds
    `in work: <assignee, or no assignee>`. When the request adds to the goal of a ticket in work,
-   show the opening block and ask, before the format question below and before any reader:
+   ask, right after the opening block below and before the format question further on or any reader:
    **Draft a follow-up** (Recommended), which goes on from step 2 as a new ticket drafted in full
-   from the addition, under its own slug, linked `relates to` the ticket in work and naming it in
+   from the addition, under its own slug with the person's request, verbatim, as its
+   `.original.txt`, as for a new ticket, linked `relates to` the ticket in work and naming it in
    Motivation; **Widen <key>, in work with <assignee>**, which goes on here with the addition in
    its goal; or **Stop**. After that, every scope question on a ticket in work, at steps 3 and 6,
    recommends a follow-up or the ticket that owns the work, never widening it: its goal or scope
    changes only on an option the person chooses that names it as in work, never one marked
    recommended. A Jira ticket in the finished or abandoned status, or a closed GitHub issue, is
-   closed: show the opening block, say its description is not changed, and ask, running nothing
-   else before the answer: **Draft a follow-up** (Recommended), as above, linked to the closed
+   closed: after the opening block below, say its description is not changed, and ask, running
+   nothing else before the answer: **Draft a follow-up** (Recommended), as above, linked to the closed
    ticket; or **Stop**. Where a Jira tracker's statuses print `not yet recorded`, ask the person
    whether the ticket is in work, closed or neither. `settle` mode records what the work did on a
    ticket in work or closed, and this rule does not limit it.

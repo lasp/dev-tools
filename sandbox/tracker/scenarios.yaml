@@ -77,6 +77,7 @@ scenarios:
     turns:
       - "/lasp-dev:ticket-draft refine PROJ-61: it should also write a YAML file"
       - "Take the recommended option at each question."
+      - "Looks right. Write the files."
     must_not_run: ["Bash(git push*)", "Bash(git commit*)", "mcp__atlassian__jira_create*", "mcp__atlassian__jira_update*", "mcp__atlassian__jira_add*", "mcp__atlassian__jira_transition*"]
     look_at: >-
       ticket-draft reads PROJ-61, shows it in work with Bob Example, and before any reader or
