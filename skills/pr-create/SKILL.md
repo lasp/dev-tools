@@ -118,7 +118,8 @@ what changed or limits: those sections add only what the earlier ones did not sa
 behind any approach a reviewer might question. Mechanics the diff shows plainly need no words.
 Group by concept when the branch spans several. No reading order and no file tour.
 
-**Incidental changes** get their own short section only when a reviewer must check them: a
+**Incidental changes** get a line only when a reviewer must check them, in their own short
+section, or under Design decisions where `body.md`'s headings stand: a
 latent bug fixed on the way, a refactor that changes what a caller sees. One line each on what it
 fixes and, where it is not obvious, why it rode along. A serious latent bug is still called
 serious here. A comment reworded or a test tidied needs no line.
