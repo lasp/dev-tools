@@ -90,8 +90,8 @@ Pinned by: tests/test_where.sh::"no key and a matching Branch: line uses the pag
 Version: 11
 
 Fields: the `<details><summary>Already checked</summary>` block of a built pull request's body,
-which `skills/pr-create/body.md` places after Summary, Key design choices and open questions, What
-was tested, How to test and What changed.
+which `skills/pr-create/body.md` places last, at the end of Details, after Motivation, Change
+Summary and Departures.
 Required: `Build:`, `Plan:`, `Gates:` and `Tokens since the build started:`, which
 `scripts/record.py`'s `REQUIRED_LINES` names. The build hook's `Gates:` line ends `· patterns:
 the default profile's, no profile read`, `the repository's own, else the default profile's`,
