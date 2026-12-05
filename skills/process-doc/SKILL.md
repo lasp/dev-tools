@@ -163,7 +163,7 @@ them back.
    a space and parent proposed from the project's `wiki.md` for a new page
    with why, or asked for when it names none for this kind of page,
    or the diff of `notes.md` against `draft.md` and what the write drops for a page given; name a
-   cleared source, and write the plan file, its one item the create or the update. Ask **Publish
+   cleared source, and write the plan file with its command, its one item the create or the update. Ask **Publish
    1 to <page title>** (Recommended),
    **Change it**, **Paste it myself**, or **Stop**. On Publish, one `confluence_create_page` or
    `confluence_update_page`, made once and never retried, with `content_file` the absolute path

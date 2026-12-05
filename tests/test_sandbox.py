@@ -336,8 +336,9 @@ class TrackerGithubPack(unittest.TestCase):
                  {"id": 2, "method": "tools/call", "params": {"name": "add_issue_comment", "arguments": {**repo, "issue_number": new, "body": "C"}}},
                  {"id": 3, "method": "tools/call", "params": {"name": "issue_write", "arguments": {"method": "update", **repo, "issue_number": 12, "labels": ["ready"]}}}]
         made, commented, updated = (json.loads(r["result"]["content"][0]["text"]) for r in self.serve(*calls, writes=writes))
-        self.assertEqual(made["url"], f"https://github.com/example/widgets/issues/{new}")
-        self.assertEqual(commented["url"].split("#")[0], made["url"])
+        self.assertEqual(made["method"], "create")
+        self.assertEqual(made["issue"]["url"], f"https://github.com/example/widgets/issues/{new}")
+        self.assertEqual(commented["url"].split("#")[0], made["issue"]["url"])
         self.assertEqual(updated["url"], "https://github.com/example/widgets/issues/12")
         self.assertEqual([json.loads(line)["tool"] for line in writes.read_text().splitlines()], ["issue_write", "add_issue_comment", "issue_write"])
         # A later server replays the file, so the next turn reads what this one wrote.

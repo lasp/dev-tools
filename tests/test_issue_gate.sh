@@ -4,7 +4,8 @@
 # approval record lists with its target is allowed, and that every other call gets no decision:
 # no record, an unlisted target or tool, another session, a stale, future or malformed record, a
 # subagent's call, a create of another title, a call carrying an argument no plan sends, input it
-# cannot read, and any call without jq. Also checks that hooks.json's matcher sends it those two tools and no other.
+# cannot read, and any call without jq; that with `target` it prints only the target of a call it
+# could allow. Also checks that hooks.json's matcher sends it those two tools and no other.
 # Run: bash tests/test_issue_gate.sh
 set -u
 
@@ -157,6 +158,21 @@ check "without jq a listed call gets no decision and exits 0" \
   'out=$(jq -cn --argjson i "$create" "{tool_name:\"mcp__gh__issue_write\", tool_input:\$i, session_id:\"s1\"}" | PATH="$nojq" "$gate") && [ -z "$out" ]'
 rm -rf "$nojq"
 rm -f .review/github-approval.json
+
+# With `target`, the gate prints the target it compares and decides nothing.
+target_of() { jq -cn --arg t "mcp__github-example__$1" --argjson i "$2" '{tool_name:$t, tool_input:$i, session_id:"s1"}' | "$gate" target; }
+targets_printed() {
+  [ "$(target_of issue_write "$create")" = '"example/widgets Refuse a negative count"' ] \
+    && [ "$(target_of issue_write "$update")" = '"example/widgets#12"' ] \
+    && [ "$(target_of add_issue_comment "$comment")" = '"example/widgets#12"' ] \
+    && [ "$(target_of issue_write "$(printf '%s' "$create" | jq -c '.title += "\n"')" | jq -r 'endswith("\n")')" = true ]
+}
+nothing_printed() {
+  [ -z "$(target_of issue_write "$(extra "$create" 'assignees: ["x"]')")" ] && [ -z "$(target_of sub_issue_write "$update")" ] \
+    && [ -z "$(jq -cn --argjson i "$comment" '{tool_name:"mcp__gh__add_issue_comment", tool_input:$i, agent_id:"a1"}' | "$gate" target)" ]
+}
+check "with target, it prints each call's target as JSON, a trailing newline kept, and no decision" targets_printed
+check "with target, a call it never allows prints nothing" nothing_printed
 
 matcher=$(jq -r '.hooks.PreToolUse[] | select(any(.hooks[]; .command | test("issue-gate"))) | .matcher' "$root/hooks/hooks.json")
 check "hooks.json sends the gate issue_write and add_issue_comment under any server name" \

@@ -395,13 +395,18 @@ mode `${CLAUDE_SKILL_DIR}/reformat.md`.
    - An assignee, and the move from the filed status to the approved status, as `using-jira`'s
      "Writing to Jira" allows them, each status as the profile's `jira.roles` names it ("Writes").
 
+   In this turn, before the widget, write the plan's two files as `write-plan.md`'s "Showing it"
+   says, `.review/jira-plan.json` by running its command, every create followed by its `slug=` and
+   `summary=` lines; then show the plan, ask, and end the turn. A plan command run after the answer
+   records nothing, and every write then prompts.
+
    Ask **Write all <n>** (Recommended), **Drop some** or **Paste it all**, beside Looks right;
    the answer counts only with Looks right, and is asked again, beside Looks right, after a Change
-   it or a Drop some. The plan file carries `"with": "Looks right"`, so the hook records the yes
+   it or a Drop some. The plan file is written with `--with "Looks right"`, so the hook records the yes
    only beside Looks right in the same widget, or in a reply that opens with it. Write all is
    never taken on a standing answer (`${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`,
    "What does not change"). Without the write tools, say so in one line and ask no gate.
-8. **Write the files, write the plan, and hand off.** Write the page, its `.review/context.md`
+8. **Write the files, run the plan, and hand off.** Write the page, its `.review/context.md`
    copy except for a pull request source, and `<ticket>.jira.txt` first, so the paste is ready
    whatever follows. Then run the plan, as the plan file sets out, its texts under
    `.review/context/<ticket>.send/` and its record in `.review/context/<ticket>.writes.md`:

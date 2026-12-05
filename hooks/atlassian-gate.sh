@@ -1,25 +1,31 @@
 #!/usr/bin/env bash
 # PreToolUse on the Atlassian server's tools, whatever the server is named. A read passes. A write
 # of a kind a write plan holds, made by the main session, is allowed only when
-# .review/jira-approval.json at the repository's top level, from this session and under
-# APPROVAL_TTL seconds old, lists that tool with that target: hooks/approval.sh writes it from the
-# person's yes at the plan's gate (skills/using-jira/write-plan.md), so asking again at each of a
-# dozen calls adds no check. docs/contracts.md, "The Jira approval record", owns its shape and each
-# tool's target. A record that does not allow the call leaves it asked about: an ask prompts in auto
-# mode too, where passing silently would leave the call to the classifier. An ask or deny rule in
-# the person's settings still applies over the allow. Every other call waits for a yes: a Jira write
-# that deletes, removes or moves, an update that uploads local files, a confluence_update_page
-# carrying a parent_id, which moves the page, a tool the plan does not use, and any write a subagent
-# makes, which never writes.
+# .review/jira-approval.json at the repository's top level, from this session and under APPROVAL_TTL
+# seconds old, lists that tool with that target: hooks/approval.sh writes it from the person's yes
+# at the plan's gate (skills/using-jira/write-plan.md) and removes each item once its call has run,
+# so asking again at each of a dozen calls adds no check. docs/contracts.md, "The Jira approval
+# record", owns its shape and each tool's target. A record that does not allow the call leaves it
+# asked about: an ask prompts in auto mode too, where passing silently would leave the call to the
+# classifier. An ask or deny rule in the person's settings still applies over the allow. Every other
+# call waits for a yes: a Jira write that deletes, removes or moves, an update that uploads local
+# files, a confluence_update_page carrying a parent_id, which moves the page, a tool the plan does
+# not use, and any write a subagent makes, which never writes.
 #
 # A read is a tool whose name, after its jira_ or confluence_ prefix, opens with get_, search,
 # list_, check_, download_ or batch_get_. A tool a later server version adds counts as a write
 # outside the plan. Input it cannot read, or any call when jq is missing, is asked about too.
+#
+# With the argument `target`, it prints the target of a call it could allow as a JSON string, or
+# nothing, and decides nothing: scripts/approval.py reads it to spend the item a call used, so the
+# target has this one definition.
 set -u
+mode=${1:-}
 
 APPROVAL_TTL=1800
 
 decide() {
+  [ "$mode" = target ] && return
   printf '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"%s","permissionDecisionReason":"%s"}}\n' "$1" "$2"
 }
 ask() { decide ask "$1"; }
@@ -66,6 +72,10 @@ case "$op" in
         elif $op == "confluence_update_page_section" then [$i.page_id, $i.heading_text]
         else [$i.issue_key] end
       | if all(type == "string" and length > 0) then join(" ") else empty end' 2>/dev/null)
+    if [ "$mode" = target ]; then
+      [ -n "$target" ] && jq -n --arg t "$target" '$t'
+      exit 0
+    fi
     session=$(printf '%s' "$input" | jq -r '.session_id | strings' 2>/dev/null)
     if [ -n "$target" ] && [ -n "$session" ] && [ -f "$record" ] \
       && jq -e -s --arg s "$session" --arg op "$op" --arg target "$target" \

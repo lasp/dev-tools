@@ -54,14 +54,28 @@ here.
 ## Showing it
 
 As `write-plan.md`'s "Showing it" says, written to `.review/github-plan.md` and
-`.review/github-plan.json` in place of `.review/jira-plan.md` and `.review/jira-plan.json`, each
-item naming its tool and target. Write both files with the Write tool before the plan is shown,
-every time it is shown, and name the first as a link at the gate: the texts sent are copied from
-it, and a plan shown without it cannot be run. In `.review/github-plan.json` each item's target is
-as the table gives it, its owner, repository and title copied exactly as the call will send them,
-since the hook compares them case and all (`docs/contracts.md`, "The GitHub approval record"); an
-item on an issue not yet created names it `<owner>/<repo>#new:<slug>`, and its create carries that
-`slug`. A posted comment can be edited or deleted on GitHub, but its first text reaches whoever
+`.review/github-plan.json` in place of `.review/jira-plan.md` and `.review/jira-plan.json`. Write
+both in the turn that shows the plan, before its gate, every time it is shown, then ask the gate and
+end the turn; a plan file written after the person answers records nothing. The `.md` is written
+with the Write tool, named as a link at the gate, since the texts sent are copied from it and a plan
+shown without it cannot be run; the `.json` with `write-plan.md`'s command, `plan github` in place
+of `plan jira`. Each line's target is as the table gives it, its owner, repository and title copied
+exactly as the call will send them, since the hook compares them case and all (`docs/contracts.md`,
+"The GitHub approval record"); an item on an issue not yet created names it
+`<owner>/<repo>#new:<slug>`, and every create, a follow-up's included, is followed by `slug=<slug>`:
+
+```bash
+python3 "<plugin root>/scripts/approval.py" plan github <<'EOF'
+issue_write example/widgets Sum the counts of a part listed twice
+slug=sum-parts
+add_issue_comment example/widgets#new:sum-parts
+add_issue_comment example/widgets#12
+issue_write example/widgets Sum a part listed twice in by_part() too
+slug=by-part
+EOF
+```
+
+A posted comment can be edited or deleted on GitHub, but its first text reaches whoever
 watches the repository, so say so.
 
 ## Running it
@@ -76,15 +90,13 @@ watches the repository, so say so.
   create's `url` ends in for its `new:<slug>`. A call sends only the arguments the table names; the
   hook gives a call with any other, such as `assignees`, no decision. It allows only a call the
   record lists, from this session, for 30 minutes, and gives no decision on any other, so the
-  person's own permissions decide it. Remove the record,
-  `rm -f "$(git rev-parse --show-toplevel)/.review/github-approval.json"`, as the whole command,
-  when the plan has been read back, and as soon as it stops, as `write-plan.md` says of the Jira
-  record.
-- **A failure** is handled as `write-plan.md` says; a no at a permission prompt is one. The hook
-  does not use an item up, so a create sent again files a second issue: before a create that
-  failed or timed out goes again, search the repository's open issues for its exact title
-  (`search_issues` or `list_issues`), and when one is there, take its number as the create's and
-  go on.
+  person's own permissions decide it. It spends each item once its call lands, as `write-plan.md`
+  says of the Jira record.
+- **A failure** is handled as `write-plan.md` says; a no at a permission prompt is one. A failed
+  call keeps its item, and a create that timed out may have landed, so a create sent again can file
+  a second issue: before a create that failed or timed out goes again, search the repository's
+  open issues for its exact title (`search_issues` or `list_issues`), and when one is there, take
+  its number as the create's and go on.
 
 ## Read it back
 

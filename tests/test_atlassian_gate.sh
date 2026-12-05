@@ -4,8 +4,9 @@
 # Jira or Confluence, is allowed from the main session only when this session's unexpired,
 # well-formed approval record lists it with its target, and is asked about otherwise and from a
 # subagent, an update uploading files or moving a page is asked about, every other write is asked
-# about, a tool the list does not know is asked about, and a tool from another server passes. Also
-# checks that hooks.json's matcher sends it every Atlassian tool and no other.
+# about, a tool the list does not know is asked about, a tool from another server passes, and with
+# `target` it prints only the target of a write it could allow. Also checks that hooks.json's
+# matcher sends it every Atlassian tool and no other.
 # Run: bash tests/test_atlassian_gate.sh
 set -u
 
@@ -216,6 +217,23 @@ nojq=$(mktemp -d) && ln -s "$(command -v bash)" "$nojq/bash"
 check "without jq every Atlassian call is asked about, naming jq" \
   '[ "$(printf "{}" | PATH="$nojq" "$gate" | grep -c "jq is not installed")" = 1 ]'
 rm -rf "$nojq"
+
+# With `target`, the gate prints the target it compares and decides nothing.
+target_of() { jq -cn --arg t "mcp__atlassian__$1" --argjson i "$2" '{tool_name:$t, tool_input:$i, session_id:"s1"}' | "$gate" target; }
+targets_printed() {
+  [ "$(target_of jira_create_issue '{"project_key":"PROJ","summary":"s"}')" = '"PROJ"' ] \
+    && [ "$(target_of confluence_create_page '{"space_key":"SP","title":"A page"}')" = '"SP - A page"' ] \
+    && [ "$(target_of confluence_update_page_section '{"page_id":"123","heading_text":"Design"}')" = '"123 Design"' ]
+}
+nothing_printed() {
+  [ -z "$(target_of jira_get_issue '{"issue_key":"PROJ-1"}')" ] && [ -z "$(target_of jira_delete_issue '{"issue_key":"PROJ-1"}')" ] \
+    && [ -z "$(target_of confluence_update_page '{"page_id":"1","parent_id":"2"}')" ] \
+    && [ -z "$(target_of jira_update_issue '{"issue_key":"PROJ-1","attachments":"/x"}')" ] \
+    && [ -z "$(printf '{"tool_name":"mcp__a__jira_add_comment","tool_input":{"issue_key":"PROJ-1"},"agent_id":"a1"}' | "$gate" target)" ] \
+    && [ -z "$(echo "not json" | "$gate" target)" ]
+}
+check "with target, it prints a write's target as JSON and no decision, with no record" targets_printed
+check "with target, a read, a delete, a move, an upload or a subagent's call prints nothing" nothing_printed
 
 matcher=$(jq -r '.hooks.PreToolUse[] | select(any(.hooks[]; .command | test("atlassian-gate"))) | .matcher' "$root/hooks/hooks.json")
 missed=""

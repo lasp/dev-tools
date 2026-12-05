@@ -29,8 +29,25 @@ SKILL.md's steps is below; the rest runs as written, `settle.md` and `reformat.m
   in The code today, each as `#<n>`. A piece of a split or a follow-up names the issues created
   before it by number and those after it by title. With no `References:`, the estimate says it has
   none to compare with, as step 5 says, and stays in `.review/`.
-- **Step 7's plan** is the items `issues.md` gives, written to `.review/github-plan.md` and
-  `.review/github-plan.json` before it is shown, the `.md` linked at the gate:
+- **Step 7's plan** is the items `issues.md` gives. In the turn that shows the plan, before its
+  gate: write `.review/github-plan.md`, run the command below with `--with "Looks right"`, which
+  writes `.review/github-plan.json`, show the plan with the `.md` linked, ask the gate, and end the
+  turn. The hook records the yes only for a plan file written before the person answers: run after
+  the yes, the command records nothing and every write prompts. Every create, a follow-up's
+  included, is followed by its `slug=` line. For a new issue and a follow-up:
+
+  ```bash
+  python3 "<plugin root>/scripts/approval.py" plan github --with "Looks right" <<'EOF'
+  issue_write example/widgets Sum the counts of a part listed twice
+  slug=sum-parts
+  add_issue_comment example/widgets#new:sum-parts
+  add_issue_comment example/widgets#new:sum-parts
+  issue_write example/widgets Sum a part listed twice in by_part() too
+  slug=by-part
+  EOF
+  ```
+
+  The items:
   - For an existing issue: the `Comment to post` unless the block's `Original request comment:`
     is `yes`, then the body, and the title when step 7 proposes a new one, as one update, then the
     `Session comment`.
@@ -42,13 +59,13 @@ SKILL.md's steps is below; the rest runs as written, `settle.md` and `reformat.m
     when `--defaults --field issue_tracker.roles.<role>` prints a label; `none` or `not yet
     recorded` skips it, said in one line. `jira.roles` is not read.
 - **Step 8.** The paste file `<ticket>.issue.md` is written first, as `issues.md`'s "The paste
-  file" lays it out. Then, on Write all:
+  file" lays it out. Then, on Write all, with no plan command run in this turn:
   1. Write each text to `.review/context/<ticket>.send/<item>.md`, and check the hook's message
      names the approved items, as `issues.md` says.
   2. Make each call in order. A create's number, the last part of its `url`, replaces
      `new:<slug>` in the items after it; the hook puts it in the record.
   3. Read each issue back as `issues.md`'s "Read it back" says, record each item's outcome in
-     `<ticket>.writes.md`, and remove the record.
+     `<ticket>.writes.md`.
   4. A create's number replaces the slug: rename `.review/context/<slug>.md`, `<slug>.issue.md`,
      `<slug>.original.txt`, `<slug>.send/` and `<slug>.writes.md` to the number, and write the
      page's heading, and its `.review/context.md` copy's, as `# #12 · <title>`.

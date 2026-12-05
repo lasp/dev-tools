@@ -104,16 +104,31 @@ and the texts as
 - each item marked `paste:`, and why;
 - each text whose conversion listed lines Jira would store differently, with those lines.
 
-Then write `.review/jira-plan.json` with the Write tool, afresh for each showing as
-`.review/jira-plan.md` is: `{"items": [...]}`, one `{"n": ..., "tool": ..., "target": ...}` per item
-to be written, numbered as shown, the tool without its server prefix and the target its
-`project_key` for a create, `"<inward_issue_key> <outward_issue_key>"` for a link, `"<issue_key>
-<epic_key>"` for an epic, `"<issue_key> <comment_id>"` for a comment edit, and its `issue_key` for
-the rest, `new:<slug>` standing for a ticket not yet created. A create also carries its `slug` and
-its `summary` exactly as the call will send it. Where the skill's own question in the same widget
-must be answered too for the yes to count, such as a review of the draft, the file carries that
-option's label as `"with"` (`docs/contracts.md`, "The write plan file"). An item marked `paste:` is
-left out of it.
+Before showing the plan, write `.review/jira-plan.json` with its command, never by hand, afresh
+for each showing as `.review/jira-plan.md` is. Its input is one line per item to be written, in the plan's order,
+`<tool> <target>`: the tool without its server prefix, and the target the `project_key` for a
+create, `<inward_issue_key> <outward_issue_key>` for a link, `<issue_key> <epic_key>` for an epic,
+`<issue_key> <comment_id>` for a comment edit, and the `issue_key` for the rest, `new:<slug>`
+standing for a ticket not yet created. Every create, a follow-up's included, is followed by a line
+`slug=<slug>` and a line `summary=<summary>`, the summary exactly as the call will send it. Where the skill's own question
+in the same widget must be answered too for the yes to count, such as a review of the draft, pass
+that option's label as `--with`. An item marked `paste:` is left out.
+
+```bash
+python3 "<plugin root>/scripts/approval.py" plan jira --with "Looks right" <<'EOF'
+jira_create_issue PROJ
+slug=negative-count
+summary=Refuse a negative count in total()
+jira_add_comment new:negative-count
+jira_create_issue_link new:negative-count PROJ-41
+EOF
+```
+
+Run it in the turn that shows the plan, before the gate: the hook records the yes only for a plan
+file written before the person answers, so one written after it records nothing and every write
+prompts. The command checks each line against `docs/contracts.md`'s "The write plan file" and
+prints the yes to ask for. When it exits 1 it has written nothing and names each line out of form: correct
+those lines and run it again.
 
 Then ask, as a gate in `<plugin root>/skills/work/decision-points.md`: **Write all <n>**
 (Recommended), `<n>` the number of items in the plan file, worded exactly so; **Drop some**, the
@@ -121,7 +136,11 @@ numbers typed under Other; **Paste it all**; **Let's discuss**. In the same widg
 text whose conversion listed lines: **Send it as converted** or **Paste it instead**. The yes covers
 exactly the items shown; Write all is never taken on a standing answer (`decision-points.md`, "What
 does not change"). Where the skill already asks a widget at that point, the gate is one more
-question in it.
+question in it. The turn ends on the gate: nothing is written until the person answers it.
+
+A yes is the answer to a plan only when that plan was shown and its gate asked before it. When the
+person says to write before the plan is shown, as with "Write all" given beside an answer to the
+draft, write the plan files, show the plan, ask the gate and stop there.
 
 Any answer but the yes ends this showing: `hooks/approval.sh` removes the plan file. At **Drop
 some**, drop those items and the items that depend on them, as the list under the plan says; at
@@ -136,20 +155,20 @@ paste. Either way, show the plan again without them, both files written afresh, 
   `.review/jira-approval.json` at the repository's top level, from the plan file, and its message
   says `Approved <n> writes:` with one line per item. Check that the count is the plan's and that
   the lines are its items before the first call. With no such message, or one that says `not
-  recorded` or `no plan file`, nothing was recorded: say so in one line and go on, and each write
-  prompts. Never write or change the record yourself; the hook refuses it. The gate allows only a
-  call the record lists, from this session, for 30 minutes; any other call prompts, which is a
-  permission prompt, not a failure.
+  recorded`, to a plan that was shown, nothing was recorded: say so in one line and go on, and each
+  write prompts. One that says `no plan file` means no plan was shown: show it and ask, as "Showing
+  it" says. The gate allows only a call the record lists, from this session, for 30 minutes; any
+  other call prompts, which is a permission prompt, not a failure.
+- **The hook spends each item.** Once a call lands, the hook removes its item from the record, and
+  the record with its last item; a failed call keeps its item. Never write, change or remove the
+  record yourself; the hook refuses it.
 - **One call per item, in order**, each only once the items it depends on have landed. A create's
   key replaces `new:<slug>` in the items after it and in the skill's files, as the skill says; the
   hook puts it in the record when the create's `summary` is the plan's.
 - **A failure** is reported with its error verbatim and never retried with other arguments
   unasked; a no at a permission prompt is one. The items that depend on it are left to paste.
   Ask: **Go on with the <n> that do not depend on it** (Recommended), or **Stop here**, the rest
-  left to paste. On a go-ahead, run them; the record stands as it is.
-- **Remove the record**, `rm -f "$(git rev-parse --show-toplevel)/.review/jira-approval.json"`,
-  as the whole command, when the plan has been read back, at **Stop here**, and when the run ends
-  any other way.
+  left to paste. On a go-ahead, run them; the record still lists them.
 - **Read it back.** For each ticket the plan touched, one `jira_get_issue` with `fields` set to
   what the plan wrote (`summary,status,assignee,components,priority,duedate,labels,issuelinks` and
   the Epic Link field `tracker.md`'s Fields table names, read as `<plugin root>/skills/using-jira/SKILL.md`'s "The project" says)

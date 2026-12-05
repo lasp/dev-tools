@@ -69,7 +69,8 @@ skill's steps.
      section. Every write, the section write included, also flattens every mention and profile
      macro on the page to `@Name` text and rewrites every image, as `using-confluence`'s "Writing
      to Confluence" says. Page history keeps them all.
-   Write the plan file, one item per write, as `using-confluence`'s "Writing to Confluence" says.
+   Write the plan file with its command, one item per write, as `using-confluence`'s "Writing to
+   Confluence" says.
    Ask **Publish <n> to <page title>** (Recommended), **Change it**, **Paste it myself**, or
    **Stop**. When a section to write holds a macro or an inline comment, the plan file leaves it
    out, and the widget's yes is **Publish <m> to <page title>** in place of Publish <n>, `<m>` the

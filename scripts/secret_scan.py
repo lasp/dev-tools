@@ -294,12 +294,12 @@ def ansi_c(command, i):
     return None
 
 
-def prepare(command, docs=None):
+def prepare(command, docs=None, bodies=None):
     """The command as shlex can split it, read as the shell reads it: a comment dropped to the end
     of its line, heredoc bodies dropped, a backslash-newline joined, each newline between commands
     as `;`, and `$'...'` as a double-quoted word. Quotes, `$( )` and `$(( ))` are followed, so a
     `#`, `<<` or newline inside one is text. `docs`, when given, gets one entry per heredoc in
-    order: whether its body expands anything."""
+    order: whether its body expands anything; `bodies` gets its body's text."""
     out, stack, pending, i, n = [], [], [], 0, len(command)
     while i < n:
         ch = command[i]
@@ -387,15 +387,18 @@ def prepare(command, docs=None):
             i += 1
             while pending:
                 delim, dash, quoted = pending.pop(0)
-                expands = False
+                expands, lines = False, []
                 while i < n:
                     j = command.find("\n", i)
                     line, i = (command[i:], n) if j < 0 else (command[i:j], j + 1)
                     if (line.lstrip("\t") if dash else line) == delim:
                         break
+                    lines.append(line)
                     expands = expands or (not quoted and bool(re.search(r"[$`\\]", line)))
                 if docs is not None:
                     docs.append(expands)
+                if bodies is not None:
+                    bodies.append("\n".join(lines))
             continue
         out.append(ch)
         i += 1

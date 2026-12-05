@@ -164,12 +164,20 @@ this:
   inline comments in everything it replaces that its body does not carry, which `design-doc`'s
   `revise.md` says how to find, and keeps the rest. "Macros and mentions" says how a body carries
   a Jira macro, a mention or an existing diagram. Page history keeps them all; say so.
-- **One gate, one yes.** Before asking, write `.review/jira-plan.json` at the repository's top
-  level with the Write tool, as `${CLAUDE_PLUGIN_ROOT}/skills/using-jira/write-plan.md`'s "Showing
-  it" says, one item per call the gate shows: `confluence_create_page` with the target `<space_key>
-  <parent_id> <title>`, `-` for no parent; `confluence_update_page` with the `page_id`; and
-  `confluence_update_page_section` with `<page_id> <heading_text>`, each value exactly as the call
-  will send it (`docs/contracts.md`, "The write plan file"). Then ask as a gate in
+- **One gate, one yes.** Before asking, write `.review/jira-plan.json` with its command, as
+  `${CLAUDE_PLUGIN_ROOT}/skills/using-jira/write-plan.md`'s "Showing it" says, one line per call
+  the gate shows: `confluence_create_page` with the target `<space_key> <parent_id> <title>`, `-`
+  for no parent; `confluence_update_page` with the `page_id`; and `confluence_update_page_section`
+  with `<page_id> <heading_text>`, each value exactly as the call will send it:
+
+  ```bash
+  python3 "${CLAUDE_PLUGIN_ROOT}/scripts/approval.py" plan jira <<'EOF'
+  confluence_update_page_section 123456 Goals
+  confluence_update_page_section 123456 Design
+  EOF
+  ```
+
+  Then ask as a gate in
   `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`: **Publish <n> to <page title>**, worded
   exactly so, `<n>` the number of calls; change it; or paste it myself. The yes covers the calls
   the gate showed, such as `revise`'s one write per changed section, and nothing else: a yes to a
@@ -178,8 +186,7 @@ this:
   `write-plan.md`'s "Running it" says. The plugin's `hooks/atlassian-gate.sh` then allows those
   calls, and asks at any other Confluence write, a page move included, naming the page and, for a
   section write, its heading; a no there stops the run, keeping what landed and handing the rest
-  to paste. Remove the record, `rm -f "$(git rev-parse --show-toplevel)/.review/jira-approval.json"`,
-  as the whole command, once the page has been read back or the run stops.
+  to paste. The hook spends each call's item once it lands.
 - **Check the version.** Read the page's version just before the write; when it moved since the
   diff was shown, read, diff and ask again. The tools take no expected version, so this narrows
   a concurrent edit and does not rule one out.

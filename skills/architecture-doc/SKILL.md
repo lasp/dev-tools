@@ -178,7 +178,8 @@ page's content in the page's own words, so what they confirm is what readers wil
      against `draft.md`, and what the write drops from it, as "Writing to Confluence" says.
    - **A cleared source**: when `notes.md` opens with a `Controlled:` line, the item and its
      warning, since the page carries its content.
-   Write the plan file, its one item the create or the update, as "Writing to Confluence" says.
+   Write the plan file with its command, its one item the create or the update, as "Writing to
+   Confluence" says.
    Ask **Publish 1 to <page title>** (Recommended), **Change it**, **Paste it myself**, or
    **Stop**. On Publish, write as "Writing to Confluence" sets out: for a page given, read its
    version again, and when it moved, read, diff and ask again. Then one call, made once and

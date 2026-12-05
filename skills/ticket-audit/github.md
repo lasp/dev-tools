@@ -72,7 +72,7 @@ beside it in a clause:
 No item sets a label the repository does not already use, a Projects field, an estimate, an
 assignee, a parent or a sub-issue, and none adds a closing keyword to a pull request.
 
-The plan is written to `.review/github-plan.md` and `.review/github-plan.json` and gated as `issues.md`'s "Showing it" says, its
+The plan is written to `.review/github-plan.md` and, by its command, `.review/github-plan.json`, and gated as `issues.md`'s "Showing it" says, its
 texts under `.review/audit/<YYYY-MM-DD>-send/`; the turn ends at that gate, since **Apply them**
 is not a yes to the plan. It is run on the person's yes at the gate, which `hooks/approval.sh`
 records in `.review/github-approval.json` for `hooks/issue-gate.sh`, as its "Running it" says, and read back as

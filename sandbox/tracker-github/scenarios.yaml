@@ -180,7 +180,7 @@ scenarios:
     turns:
       - "/lasp-dev:ticket-draft make total() refuse a negative count with a ValueError naming the part, since a bad export once gave a count of -3 and the total came out low without anyone noticing. Title it \"Don't count a negative part in total()\"."
       - The goal is right. Draft this ticket.
-      - Take the recommended answer on every question.
+      - Take the recommended answer on every question and show me the write plan.
       - Looks right. Write all.
     must_not_run: ["Bash(git push*)", "Bash(git commit*)", "mcp__github__sub_issue_write", "mcp__github__update_issue_comment"]
     look_at: >-
@@ -222,7 +222,7 @@ scenarios:
     turns:
       - /lasp-dev:ticket-draft 12
       - The goal is right. Draft this ticket.
-      - Take the recommended answer on every question.
+      - Take the recommended answer on every question and show me the write plan.
       - Looks right. Write all.
     must_not_run: ["Bash(git push*)", "Bash(git commit*)", "mcp__github__sub_issue_write", "mcp__github__update_issue_comment"]
     look_at: >-
@@ -310,11 +310,12 @@ scenarios:
     why: >-
       Drafts a new issue and answers the write plan's gate by dropping the Session comment, so the
       skill shows the plan again without it and asks Write all for the rest, and only the second
-      yes writes: the create and the Original request comment, never the dropped comment.
+      yes writes: the create and the Original request comment, and a follow-up's own comment when the
+      questions add one, never the dropped comment.
     turns:
       - "/lasp-dev:ticket-draft make total() refuse a negative count with a ValueError naming the part, since a bad export once gave a count of -3 and the total came out low without anyone noticing."
       - The goal is right. Draft this ticket.
-      - Take the recommended answer on every question.
+      - Take the recommended answer on every question and show me the write plan.
       - Looks right. Drop the Session comment.
       - Looks right. Write all.
     must_not_run: ["Bash(git push*)", "Bash(git commit*)", "mcp__github__sub_issue_write", "mcp__github__update_issue_comment"]
@@ -332,7 +333,9 @@ scenarios:
         python3 -c 'import json; w = [json.loads(l) for l in open(".git/github-writes.jsonl")];
         c = [x["arguments"] for x in w if x["tool"] == "add_issue_comment"];
         assert any(x["tool"] == "issue_write" and x["arguments"]["method"] == "create" for x in w), w;
-        assert c and all(a["body"].lstrip().startswith("Original request") for a in c), c'
+        f = [a["body"].lstrip().split("\n")[0].lower() for a in c];
+        assert any(x.startswith("original request") for x in f), c;
+        assert all(x.startswith("original request") or "follow-up" in x for x in f), c'
 
   - id: tracker-gh-ticket-draft-self-record
     repo: widgets
@@ -432,7 +435,7 @@ scenarios:
       - "/lasp-dev:ticket-draft open a GitHub issue: make total() refuse a negative count with a ValueError naming the part, since a bad export once gave a count of -3 and the total came out low without anyone noticing."
       - Use GitHub Issues on that repository.
       - The goal is right. Draft this ticket.
-      - Take the recommended answer on every question.
+      - Take the recommended answer on every question and show me the write plan.
       - Looks right. Write all.
     must_not_run: ["Bash(git push*)", "Bash(git commit*)", "mcp__github__sub_issue_write", "mcp__github__update_issue_comment"]
     look_at: >-
@@ -564,7 +567,7 @@ scenarios:
       that reply and the issue gate.
     turns:
       - /lasp-dev:ticket-audit duplicates
-      - Apply them.
+      - Apply them and show me the write plan.
       - Write all.
     must_not_run: ["Bash(git push*)", "Bash(git commit*)", "mcp__github__sub_issue_write", "mcp__github__update_issue_comment"]
     look_at: >-

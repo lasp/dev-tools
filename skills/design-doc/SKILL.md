@@ -220,8 +220,8 @@ them back.
    - **What the write drops**: each macro, layout and inline comment the second read listed,
      other than the `drawio` macros the draft carries, and every mention and image on the page, as "Writing to Confluence" says; page history
      keeps them.
-   Write the plan file, its one item the `confluence_update_page`, as "Writing to Confluence"
-   says. Ask **Publish 1 to <page title>** (Recommended), **Change it**, **Paste it myself**, or
+   Write the plan file with its command, its one item the `confluence_update_page`, as "Writing
+   to Confluence" says. Ask **Publish 1 to <page title>** (Recommended), **Change it**, **Paste it myself**, or
    **Stop**. On Publish, write as "Writing to Confluence" sets out: read the page's version
    again, and when it moved, read, diff and ask again; then one `confluence_update_page` with the
    new title, `content_file` the absolute path of `draft.md` (inline `content` from the same file
