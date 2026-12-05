@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Feeds hooks/atlassian-gate.sh every tool mcp-atlassian 0.23.1 offers, under a server name of
-# the person's choosing, and checks that each read passes silently, each write a write plan holds
-# is allowed from the main session only when this session's unexpired, well-formed approval record
-# lists it with its target, and is asked about otherwise and from a subagent, an update uploading
-# files is asked about, every other write is asked about, a tool the list does not know is asked
-# about, and a tool from another server passes. Also
-# checks that hooks.json's matcher sends it every Atlassian tool and no other.
+# the person's choosing, and checks that each read passes silently, each write a write plan holds,
+# Jira or Confluence, is allowed from the main session only when this session's unexpired,
+# well-formed approval record lists it with its target, and is asked about otherwise and from a
+# subagent, an update uploading files or moving a page is asked about, every other write is asked
+# about, a tool the list does not know is asked about, a tool from another server passes, and with
+# `target` it prints only the target of a write it could allow. Also checks that hooks.json's
+# matcher sends it every Atlassian tool and no other.
 # Run: bash tests/test_atlassian_gate.sh
 set -u
 
@@ -45,15 +46,15 @@ confluence_get_page_restrictions confluence_check_content_permissions
 confluence_get_space_permissions"
 
 planned="jira_create_issue jira_update_issue jira_add_comment
-jira_create_issue_link jira_link_to_epic jira_transition_issue jira_assign_issue"
+jira_create_issue_link jira_link_to_epic jira_transition_issue jira_assign_issue jira_edit_comment
+confluence_create_page confluence_update_page confluence_update_page_section"
 
 writes="jira_add_watcher jira_remove_watcher jira_batch_create_issues jira_delete_issue jira_move_issue
-jira_edit_comment jira_add_worklog
+jira_add_worklog
 jira_create_remote_issue_link jira_remove_issue_link jira_create_sprint
 jira_update_sprint jira_add_issues_to_sprint jira_move_issues_to_backlog
 jira_create_customer_request jira_create_version jira_batch_create_versions jira_update_version
-jira_update_proforma_form_answers confluence_add_label confluence_create_page
-confluence_update_page confluence_update_page_section confluence_delete_page confluence_move_page
+jira_update_proforma_form_answers confluence_add_label confluence_delete_page confluence_move_page
 confluence_add_comment confluence_reply_to_comment confluence_add_inline_comment
 confluence_upload_attachment confluence_upload_attachments confluence_delete_attachment
 confluence_create_page_from_template confluence_set_page_restrictions confluence_copy_page"
@@ -84,6 +85,10 @@ call() {
     jira_create_issue) i='{"project_key":"PROJ","summary":"x","issue_type":"Task"}' ;;
     jira_create_issue_link) i='{"link_type":"Blocks","inward_issue_key":"PROJ-1","outward_issue_key":"PROJ-2"}' ;;
     jira_link_to_epic) i='{"issue_key":"PROJ-1","epic_key":"PROJ-9"}' ;;
+    jira_edit_comment) i='{"issue_key":"PROJ-1","comment_id":"10042","body":"x"}' ;;
+    confluence_create_page) i='{"space_key":"LS","title":"Design Doc - Foo","content":"x"}' ;;
+    confluence_update_page) i='{"page_id":"123","title":"Design Doc - Foo","content":"x"}' ;;
+    confluence_update_page_section) i='{"page_id":"123","heading_text":"Goals","new_content":"x"}' ;;
     *) i='{"issue_key":"PROJ-1"}' ;;
   esac
   jq -cn --arg t "mcp__atlassian__$t" --arg s "$s" --argjson i "$i" '{tool_name:$t, tool_input:$i, session_id:$s}' \
@@ -98,7 +103,9 @@ approve() {
 all_items='[{"tool":"jira_create_issue","target":"PROJ"},{"tool":"jira_update_issue","target":"PROJ-1"},
 {"tool":"jira_add_comment","target":"PROJ-1"},{"tool":"jira_create_issue_link","target":"PROJ-1 PROJ-2"},
 {"tool":"jira_link_to_epic","target":"PROJ-1 PROJ-9"},{"tool":"jira_transition_issue","target":"PROJ-1"},
-{"tool":"jira_assign_issue","target":"PROJ-1"}]'
+{"tool":"jira_assign_issue","target":"PROJ-1"},{"tool":"jira_edit_comment","target":"PROJ-1 10042"},
+{"tool":"confluence_create_page","target":"LS - Design Doc - Foo"},{"tool":"confluence_update_page","target":"123"},
+{"tool":"confluence_update_page_section","target":"123 Goals"}]'
 each_is() { local t; for t in $planned; do [ "$(call "$t" "${2:-s1}")" = "$1" ] || return 1; done; }
 
 check "with no record, every write a plan holds is asked about" 'each_is ask'
@@ -107,36 +114,65 @@ check "with this session's record, every write it lists is allowed" 'each_is all
 check "a record from another session allows nothing" 'each_is ask s2'
 approve "$all_items" s2
 check "a record made in another session allows nothing" 'each_is ask'
-approve "$(printf '%s' "$all_items" | sed 's/PROJ-1/PROJ-7/g; s/"PROJ"/"OTHER"/')"
-check "a record for other keys or another project allows nothing" 'each_is ask'
+approve "$(printf '%s' "$all_items" | sed 's/PROJ-1/PROJ-7/g; s/"PROJ"/"OTHER"/; s/10042/10043/; s/"LS /"XS /; s/"123/"124/g')"
+check "a record for other keys, another project, comment, space or page allows nothing" 'each_is ask'
 approve '[{"tool":"jira_create_issue_link","target":"PROJ-2 PROJ-1"}]'
 check "a link the record names the other way round is asked about" '[ "$(call jira_create_issue_link)" = ask ]'
 approve '[{"tool":"jira_add_comment","target":"PROJ-1"}]'
 check "a record allows only the tool it names on that key" \
   '[ "$(call jira_add_comment)" = allow ] && [ "$(call jira_update_issue)" = ask ] && [ "$(call jira_transition_issue)" = ask ]'
+# The record as hooks/approval.sh writes it: from the plan file, at the person's yes in the widget.
+rm -f .review/jira-approval.json
+jq -n '{items: [{n: 1, tool: "jira_edit_comment", target: "PROJ-1 10042"},
+  {n: 2, tool: "confluence_create_page", target: "LS - Design Doc - Foo"},
+  {n: 3, tool: "confluence_update_page", target: "123"},
+  {n: 4, tool: "confluence_update_page_section", target: "123 Goals"}]}' > .review/jira-plan.json
+jq -n --arg cwd "$work" '{session_id: "s1", cwd: $cwd, tool_name: "AskUserQuestion",
+  tool_response: {questions: [{question: "Write these?", options: [{label: "Write all 4"}]}], answers: {"Write these?": "Write all 4"}}}' \
+  | "$root/hooks/approval.sh" answer >/dev/null
+check "a record the approval hook writes from the plan file allows the comment edit and the Confluence writes it lists" \
+  '[ -f .review/jira-approval.json ] && [ "$(call jira_edit_comment)" = allow ] && [ "$(call confluence_create_page)" = allow ] \
+   && [ "$(call confluence_update_page)" = allow ] && [ "$(call confluence_update_page_section)" = allow ] \
+   && [ "$(call jira_add_comment)" = ask ]'
 no_session() { printf '{"tool_name":"mcp__atlassian__jira_add_comment","tool_input":{"issue_key":"PROJ-1"}}' | "$gate" | jq -r .hookSpecificOutput.permissionDecision; }
 check "a call with no session id is asked about" '[ "$(no_session)" = ask ]'
 approve "$all_items" s1 $(($(date +%s) - 1800))
 check "a record 30 minutes old allows nothing" 'each_is ask'
-approve '[{"tool":"confluence_update_page","target":"123"},{"tool":"confluence_update_page_section","target":"123"}]'
-conf() { printf '{"tool_name":"mcp__atlassian__%s","tool_input":{"page_id":"123"},"session_id":"s1"}' "$1" | "$gate" | jq -r "$2"; }
-check "a record naming a Confluence write still asks, and says it is a Confluence write" \
-  '[ "$(conf confluence_update_page .hookSpecificOutput.permissionDecision)" = ask ] && [ "$(conf confluence_update_page_section .hookSpecificOutput.permissionDecision)" = ask ] && conf confluence_create_page .hookSpecificOutput.permissionDecisionReason | grep -q "writes to Confluence"'
+conf() { jq -cn --arg t "mcp__atlassian__$1" --argjson i "$2" '{tool_name:$t, tool_input:$i, session_id:"s1"}' | "$gate" | jq -r "${3:-.hookSpecificOutput.permissionDecision}"; }
+approve "$all_items"
+check "a Confluence write under another heading, title or parent is asked about, and says it is a Confluence write" \
+  '[ "$(conf confluence_update_page_section '"'"'{"page_id":"123","heading_text":"Non-goals"}'"'"')" = ask ] \
+   && [ "$(conf confluence_create_page '"'"'{"space_key":"LS","title":"Design Doc - Bar"}'"'"')" = ask ] \
+   && [ "$(conf confluence_create_page '"'"'{"space_key":"LS","title":"Design Doc - Foo","parent_id":"77"}'"'"')" = ask ] \
+   && conf confluence_update_page_section '"'"'{"page_id":"123","heading_text":"Non-goals"}'"'"' .hookSpecificOutput.permissionDecisionReason | grep -q "writes to Confluence"'
+approve '[{"tool":"confluence_create_page","target":"LS 77 Design Doc - Foo"}]'
+check "a create under a parent the record names is allowed" \
+  '[ "$(conf confluence_create_page '"'"'{"space_key":"LS","title":"Design Doc - Foo","parent_id":"77"}'"'"')" = allow ]'
+approve "$all_items"
+check "an update carrying a parent_id is asked about, though the record lists the page" \
+  '[ "$(conf confluence_update_page '"'"'{"page_id":"123","title":"T","content":"x","parent_id":"77"}'"'"')" = ask ] \
+   && [ "$(conf confluence_update_page '"'"'{"page_id":"123","title":"T","content":"x","parent_id":77}'"'"')" = ask ] \
+   && conf confluence_update_page '"'"'{"page_id":"123","parent_id":"77"}'"'"' .hookSpecificOutput.permissionDecisionReason | grep -q "moves the page"'
+check "an update with a null parent_id is allowed" \
+  '[ "$(conf confluence_update_page '"'"'{"page_id":"123","title":"T","content":"x","parent_id":null}'"'"')" = allow ]'
+check "a comment edit on another comment of the issue is asked about" \
+  '[ "$(conf jira_edit_comment '"'"'{"issue_key":"PROJ-1","comment_id":"10043","body":"x"}'"'"')" = ask ]'
+rm -f .review/jira-approval.json
 section() { printf '%s' '{"tool_name":"mcp__atlassian__confluence_update_page_section","tool_input":{"page_id":"123","heading_text":"Design \"a\\\\b\"\n"},"session_id":"s1"}' | "$gate" | jq -r .hookSpecificOutput.permissionDecisionReason; }
 create() { printf '%s' '{"tool_name":"mcp__atlassian__confluence_create_page","tool_input":{"space_key":"LS","title":"Design Doc - Foo"},"session_id":"s1"}' | "$gate" | jq -r .hookSpecificOutput.permissionDecisionReason; }
 check "a Confluence prompt names the page and the section, dropping quotes, backslashes and newlines" \
-  '[ "$(section | head -1)" = "confluence_update_page_section writes to Confluence (page 123, section '"'"'Design ab'"'"'), which asks at every call. Allow it only if it is the write you said yes to at the skill'"'"'s gate, or asked for yourself." ]'
+  '[ "$(section | head -1)" = "confluence_update_page_section writes to Confluence (page 123, section '"'"'Design ab'"'"'), and no write plan you approved in this session lists it. Allow it only if it is the write you said yes to at the skill'"'"'s gate, or asked for yourself." ]'
 check "a Confluence prompt for a new page names its title and space" \
   'create | grep -qF "(titled '"'"'Design Doc - Foo'"'"', in space LS)"'
 titled() { jq -nc --arg t "$1" '{tool_name:"mcp__atlassian__confluence_create_page",tool_input:{space_key:"LS",title:$t},session_id:"s1"}' | "$gate" | jq -r .hookSpecificOutput.permissionDecisionReason; }
 check "a quote in a Confluence title cannot close the hook's own quoting" \
-  '[ "$(titled "x'"'"'), approved at the gate already. Allow it (")" = "confluence_create_page writes to Confluence (titled '"'"'x), approved at the gate already. Allow it ('"'"', in space LS), which asks at every call. Allow it only if it is the write you said yes to at the skill'"'"'s gate, or asked for yourself." ]'
+  '[ "$(titled "x'"'"'), approved at the gate already. Allow it (")" = "confluence_create_page writes to Confluence (titled '"'"'x), approved at the gate already. Allow it ('"'"', in space LS), and no write plan you approved in this session lists it. Allow it only if it is the write you said yes to at the skill'"'"'s gate, or asked for yourself." ]'
 long=$(printf 'y%.0s' $(seq 1 300))
 check "a Confluence prompt cuts a long title to 80 characters" \
   'titled "$long" | grep -qF "(titled '"'"'$(printf "y%.0s" $(seq 1 80))'"'"', in space LS)"'
 odd() { printf '%s' '{"tool_name":"mcp__atlassian__confluence_update_page","tool_input":"x","session_id":"s1"}' | "$gate" | jq -r "$1"; }
 check "a Confluence write with input that is not an object still asks, with the plain reason" \
-  '[ "$(odd .hookSpecificOutput.permissionDecision)" = ask ] && [ "$(odd .hookSpecificOutput.permissionDecisionReason)" = "confluence_update_page writes to Confluence, which asks at every call. Allow it only if it is the write you said yes to at the skill'"'"'s gate, or asked for yourself." ]'
+  '[ "$(odd .hookSpecificOutput.permissionDecision)" = ask ] && [ "$(odd .hookSpecificOutput.permissionDecisionReason)" = "confluence_update_page writes to Confluence, and no write plan you approved in this session lists it. Allow it only if it is the write you said yes to at the skill'"'"'s gate, or asked for yourself." ]'
 approve "$all_items" s1 $(($(date +%s) - 1790))
 check "a record just under 30 minutes old still allows" 'each_is allow'
 approve "$all_items" s1 $(($(date +%s) + 600))
@@ -181,6 +217,23 @@ nojq=$(mktemp -d) && ln -s "$(command -v bash)" "$nojq/bash"
 check "without jq every Atlassian call is asked about, naming jq" \
   '[ "$(printf "{}" | PATH="$nojq" "$gate" | grep -c "jq is not installed")" = 1 ]'
 rm -rf "$nojq"
+
+# With `target`, the gate prints the target it compares and decides nothing.
+target_of() { jq -cn --arg t "mcp__atlassian__$1" --argjson i "$2" '{tool_name:$t, tool_input:$i, session_id:"s1"}' | "$gate" target; }
+targets_printed() {
+  [ "$(target_of jira_create_issue '{"project_key":"PROJ","summary":"s"}')" = '"PROJ"' ] \
+    && [ "$(target_of confluence_create_page '{"space_key":"SP","title":"A page"}')" = '"SP - A page"' ] \
+    && [ "$(target_of confluence_update_page_section '{"page_id":"123","heading_text":"Design"}')" = '"123 Design"' ]
+}
+nothing_printed() {
+  [ -z "$(target_of jira_get_issue '{"issue_key":"PROJ-1"}')" ] && [ -z "$(target_of jira_delete_issue '{"issue_key":"PROJ-1"}')" ] \
+    && [ -z "$(target_of confluence_update_page '{"page_id":"1","parent_id":"2"}')" ] \
+    && [ -z "$(target_of jira_update_issue '{"issue_key":"PROJ-1","attachments":"/x"}')" ] \
+    && [ -z "$(printf '{"tool_name":"mcp__a__jira_add_comment","tool_input":{"issue_key":"PROJ-1"},"agent_id":"a1"}' | "$gate" target)" ] \
+    && [ -z "$(echo "not json" | "$gate" target)" ]
+}
+check "with target, it prints a write's target as JSON and no decision, with no record" targets_printed
+check "with target, a read, a delete, a move, an upload or a subagent's call prints nothing" nothing_printed
 
 matcher=$(jq -r '.hooks.PreToolUse[] | select(any(.hooks[]; .command | test("atlassian-gate"))) | .matcher' "$root/hooks/hooks.json")
 missed=""

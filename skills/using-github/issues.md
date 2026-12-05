@@ -53,11 +53,30 @@ here.
 
 ## Showing it
 
-As `write-plan.md`'s "Showing it" says, written to `.review/github-plan.md` in place of
-`.review/jira-plan.md`, each item naming its tool and target. Write the file with the Write tool
-before the plan is shown, every time it is shown, and name it as a link at the gate: the texts sent
-are copied from it, and a plan shown without it cannot be run. A posted comment can be edited or
-deleted on GitHub, but its first text reaches whoever watches the repository, so say so.
+As `write-plan.md`'s "Showing it" says, written to `.review/github-plan.md` and
+`.review/github-plan.json` in place of `.review/jira-plan.md` and `.review/jira-plan.json`. Write
+both in the turn that shows the plan, before its gate, every time it is shown, then ask the gate and
+end the turn; a plan file written after the person answers records nothing. The `.md` is written
+with the Write tool, named as a link at the gate, since the texts sent are copied from it and a plan
+shown without it cannot be run; the `.json` with `write-plan.md`'s command, `plan github` in place
+of `plan jira`. Each line's target is as the table gives it, its owner, repository and title copied
+exactly as the call will send them, since the hook compares them case and all (`docs/contracts.md`,
+"The GitHub approval record"); an item on an issue not yet created names it
+`<owner>/<repo>#new:<slug>`, and every create, a follow-up's included, is followed by `slug=<slug>`:
+
+```bash
+python3 "<plugin root>/scripts/approval.py" plan github <<'EOF'
+issue_write example/widgets Sum the counts of a part listed twice
+slug=sum-parts
+add_issue_comment example/widgets#new:sum-parts
+add_issue_comment example/widgets#12
+issue_write example/widgets Sum a part listed twice in by_part() too
+slug=by-part
+EOF
+```
+
+A posted comment can be edited or deleted on GitHub, but its first text reaches whoever
+watches the repository, so say so.
 
 ## Running it
 
@@ -66,34 +85,18 @@ deleted on GitHub, but its first text reaches whoever watches the repository, so
 - **Find the tools** with `ToolSearch` by what they do (`issue write`, `add issue comment`), as
   `using-github` says. With neither, hand everything over to paste and say why in one line, a
   server not connected or failing as `<plugin root>/skills/work/servers.md` sets out.
-- **Record the yes.** Before the first call, write the approval record `hooks/issue-gate.sh`
-  reads, `.review/github-approval.json` at the repository's top level, listing exactly the items to
-  be written, one `{"tool": ..., "target": ...}` each, the tool without its server prefix and the
-  target as the table gives it, its owner, repository and title copied exactly as the call will
-  send them, since the hook compares them case and all (`docs/contracts.md`, "The GitHub approval
-  record"). A call sends only the arguments the table names; the hook gives a call with any other,
-  such as `assignees`, no decision. A create's target holds its title, free text that may carry
-  quotes, so the items never go through a command: write them as a JSON array with the Write tool
-  to `.review/github-approval-items.json` (`<plugin root>/skills/work/decision-points.md`,
-  "Writing a file"), then build the record from that file:
-
-  ```bash
-  top=$(git rev-parse --show-toplevel)
-  jq -n --arg s "${CLAUDE_CODE_SESSION_ID:?}" --argjson t "$(date +%s)" --slurpfile items "$top/.review/github-approval-items.json" \
-    '{session: $s, t: $t, items: $items[0]}' > "$top/.review/github-approval.json"
-  ```
-
-  An item that names `new:<slug>` goes in once its create has landed, with the number the
-  create's `url` ends in: write the items file again and run the same command. The hook allows
-  only a call the record lists, from this session, for 30 minutes, and gives no decision on any
-  other, so the person's own permissions decide it. Remove both files,
-  `rm -f "$(git rev-parse --show-toplevel)"/.review/github-approval{,-items}.json`, when the plan
-  has been read back, and as soon as it stops, as `write-plan.md` says of the Jira record.
-- **A failure** is handled as `write-plan.md` says; a no at a permission prompt is one. The hook
-  does not use an item up, so a create sent again files a second issue: before a create that
-  failed or timed out goes again, search the repository's open issues for its exact title
-  (`search_issues` or `list_issues`), and when one is there, take its number as the create's and
-  go on.
+- **The hook records the yes**, as `write-plan.md` says, writing `.review/github-approval.json`,
+  which `hooks/issue-gate.sh` reads, from `.review/github-plan.json`, and putting the number a
+  create's `url` ends in for its `new:<slug>`. A call sends only the arguments the table names; the
+  hook gives a call with any other, such as `assignees`, no decision. It allows only a call the
+  record lists, from this session, for 30 minutes, and gives no decision on any other, so the
+  person's own permissions decide it. It spends each item once its call lands, as `write-plan.md`
+  says of the Jira record.
+- **A failure** is handled as `write-plan.md` says; a no at a permission prompt is one. A failed
+  call keeps its item, and a create that timed out may have landed, so a create sent again can file
+  a second issue: before a create that failed or timed out goes again, search the repository's
+  open issues for its exact title (`search_issues` or `list_issues`), and when one is there, take
+  its number as the create's and go on.
 
 ## Read it back
 

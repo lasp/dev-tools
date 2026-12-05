@@ -189,42 +189,130 @@ session. Readers: `hooks/controlled-gate.sh pre`.
 
 Pinned by: tests/test_controlled_gate.py::test_once_a_read_ran_later_reads_of_that_item_in_the_session_pass
 
-## The Jira approval record
+## The write plan file
 
 Version: 1
 
+Fields: `.review/jira-plan.json` for a Jira or Confluence write plan, `.review/github-plan.json`
+for a GitHub one, at the repository's top level; one JSON object: `items`, a non-empty array of
+`{"n": <number>, "tool": <tool>, "target": <target>}`, one per item shown, `n` its number in the
+plan, each a different whole number from 1, the tool named without its server prefix and the target
+in the form its record names below, an issue key being a project key, `-` and a number, or
+`new:<slug>`; a create item, a `jira_create_issue` or an `issue_write` whose target is
+`<owner>/<repo> <title>`, also carries `slug`, the `<slug>` other items name as `new:<slug>`
+(letters, digits, `.`, `_` and `-`), each create's its own, and a Jira create its `summary` as the
+call will send it; no other item carries either. Each `new:<slug>` in a target that is not a
+create's or a Confluence call's names a create earlier in the plan; in those it is text. An optional `with` holds an option label the yes counts only beside, such as `Looks right`. A
+Jira plan holds only the tools the Jira record lists, a GitHub plan only `issue_write` and
+`add_issue_comment`. The `jira-` files cover the whole Atlassian server, Confluence included.
+
+The gate's labels, each with an optional trailing ` (Recommended)` and compared with case ignored:
+the yes, `Write all <n>`, and for a Confluence publish `Publish <n> to <page title>`, `<n>` the
+number of items; and `Paste it instead`, the answer that leaves a text to paste. A yes typed under
+Other or in a reply may be a bare `Write all`. `hooks/approval.sh` records a yes only when it is
+the whole answer to the gate question, or the whole trimmed reply, which may open with the plan's
+`with` label; every gate question in the widget was answered yes; no question was answered `Paste it
+instead`; the plan's `with`, when it has one, is the answer to another question in the same widget,
+or opens the reply; exactly one plan file is present and under 30 minutes old by its modification
+time; its items are in this shape; and a count the yes carries equals the number of items. A gate
+question is one whose options or answer carry a yes label. Any other answer to a gate, a declined
+widget included, and any other reply typed while a plan is present, remove every plan file and its
+record.
+A plan file is removed once read, recorded or not.
+
+Writers: `scripts/approval.py plan <jira|github> [--with <label>]`, run by
+the write plan (`skills/using-jira/write-plan.md`, "Showing it"), and the GitHub write plan
+(`skills/using-github/issues.md`), afresh at each showing, before the gate is asked. Its stdin is
+one item per line, `<tool> <target>`, numbered in order; after a create, a line `slug=<slug>`, and
+after a Jira create a line `summary=<summary>`; blank lines and the whitespace around a line are
+ignored. It checks the plan with the same function `hooks/approval.sh` reads it with and writes the
+file atomically under the `.review/` lock, printing the items and the yes to ask for, `Write all
+<n>`, or `Publish <n> to <page title>` for a plan of Confluence calls only; otherwise it exits 1,
+names each line out of form and the input's form on stderr, and writes nothing. `hooks/approval.sh
+guard` denies any other write of a plan file, naming the command: a Write, Edit, MultiEdit or
+NotebookEdit naming it, any Bash command holding a NUL byte, which cannot be checked, and a Bash
+command, its heredoc bodies dropped as text, with a simple command that
+names `.review/`, or runs in it after a `cd` or `pushd` earlier in the command, and names a file of
+a plan file's or a record's name, in any directory, other than to read it. A read is an argument to
+`cat`, `head`, `tail`, `wc`, `ls`, `stat`, `test`, `[`, `grep`, `jq`, `diff` or `file` outside a
+pipeline into `xargs`, or a `<` redirect. So a redirect into the file and a copy into `.review/` of a
+file of its name are denied. A heredoc body may be code, not text, when the command line outside
+the bodies names `bash`, `sh`, `zsh`, `dash`, `ksh`, `python*`, `node`, `perl`, `ruby`, `eval`,
+`source` or `.` anywhere, behind a prefix such as `env` or `exec`, in a pipe, a `-c` string or a
+`>(…)` included. The one exception is a command line that is a single interpreter whose first
+argument, with no option before it, is a script file that exists, as the plan command is, with none
+of those names in its other words. Each such
+body is checked by the same rule as a command, and is denied too when it names the file in
+`.review/`. A command the lexer cannot split is denied when it names the file in `.review/`, its
+heredoc bodies included when it names one of those commands. A write that names neither, such as a directory copy (`cp -r dir/. .review/`, `rsync`),
+a tar pipe or a name built inside a script, a script written to a file and then run by its name
+included, is not denied: `docs/design.md`'s "Why it is built
+this way", on the approval record, says why. Readers: `hooks/approval.sh`.
+
+Pinned by: tests/test_approval.py::test_write_all_n_records_the_plan_and_removes_it
+
+## The Jira approval record
+
+Version: 2
+
 Fields: `.review/jira-approval.json`, at the repository's top level, which the gate finds from the
 hook payload's `cwd`; one JSON object:
-`session`, the session id (`$CLAUDE_CODE_SESSION_ID`, the hook payload's `session_id`); `t`, the
-epoch seconds it was written, a number; `items`, an array of `{"tool": <tool>, "target":
-<target>}`, one per approved item, the tool named without its server prefix. The target is the
+`session`, the hook payload's `session_id`; `t`, the epoch seconds of the yes, a number; `items`,
+an array of `{"tool": <tool>, "target": <target>}`, one per approved item, the tool named without
+its server prefix, a create item keeping its plan's `slug` and `summary`. The target is the
 `project_key` for `jira_create_issue`, `<inward_issue_key> <outward_issue_key>` for
-`jira_create_issue_link`, `<issue_key> <epic_key>` for `jira_link_to_epic`, and the `issue_key` for
-`jira_update_issue`, `jira_add_comment`, `jira_transition_issue` and `jira_assign_issue`, as
-mcp-atlassian 0.23.1 names its parameters. The gate allows a call of one of those seven tools from
-the main session only when the record's session is the call's, `t` is under 30 minutes old and
-not in the future, and an item matches the tool and target exactly; anything else, a record that
-does not parse in this shape included, allows nothing and the call is asked about.
+`jira_create_issue_link`, `<issue_key> <epic_key>` for `jira_link_to_epic`, `<issue_key>
+<comment_id>` for `jira_edit_comment`, `<space_key> <parent_id> <title>` for
+`confluence_create_page`, `-` standing for no `parent_id`, the `page_id` for
+`confluence_update_page`, `<page_id> <heading_text>` for `confluence_update_page_section`, and the
+`issue_key` for `jira_update_issue`, `jira_add_comment`, `jira_transition_issue` and
+`jira_assign_issue`, as mcp-atlassian 0.23.1 names its parameters. A target naming a ticket not yet
+created holds `new:<slug>` for its key until the create lands. Each call that ran spends one item:
+`hooks/approval.sh spend` removes the first item matching its tool and the target
+`hooks/atlassian-gate.sh target` prints for it, and removes the record with its last item. Two
+items alike need two calls when the calls run one after another; identical calls sent in one
+message are each checked before either spends, so both can pass on one item. A create spends the
+first create item on its project whose `summary` equals the call's byte for byte, or the first on
+its project when none does; when exactly one item's `summary` matched, the key from its result's
+`issue.key`, on that project, replaces every `new:<slug>` token of that item's slug in each target
+that is not a create's or a Confluence call's, and otherwise,
+or when the result gives no such key, nothing is substituted. The result is read in any shape a
+PostToolUse `tool_response` takes: JSON text, one text block holding it, or an object, any of which
+may wrap the value as mcp-atlassian does, `{"result": "<JSON text>"}`. A call whose result is not
+JSON, or is an object carrying `error`, in the wrapper or inside it, spends nothing, as does a result
+in any other shape, such as a list of more than one block, a number or none at all; nor does a call
+from a subagent, or one the gate would not allow from the record. Every change `hooks/approval.sh`
+makes to a plan file or record holds an exclusive lock on `.review/`. The gate allows a call of one of those eleven tools from the main
+session only when the record's session is the call's, `t` is under 30 minutes old and not in the
+future, and an item matches the tool and target exactly; a `confluence_update_page` carrying a
+`parent_id` is asked about whatever the record lists, and anything else, a record that does not
+parse in this shape included, allows nothing and the call is asked about.
 
-Writers: the write plan (`skills/using-jira/write-plan.md`, "Running it"), run by `ticket-draft`
-and `ticket-audit`, at the person's yes; removed when the plan finishes or stops. Readers:
-`hooks/atlassian-gate.sh`.
+Writers: `hooks/approval.sh`, from the person's yes at a write plan's gate, from "The write plan
+file", and again after each call it lists. `hooks/approval.sh guard` denies any other write of it,
+its removal included: a Write, Edit, MultiEdit or NotebookEdit naming it, and a Bash command as for
+the plan file, in "The write plan file". Readers: `hooks/atlassian-gate.sh`.
 
 Pinned by: tests/test_atlassian_gate.sh::with this session's record, every write it lists is allowed
 
 ## The GitHub approval record
 
-Version: 1
+Version: 2
 
 Fields: `.review/github-approval.json`, at the repository's top level, which the hook finds from
 the payload's `cwd`; one JSON object in the Jira record's shape: `session`, `t` and `items`, each
-item `{"tool": <tool>, "target": <target>}`, the tool named without its server prefix. The target
+item `{"tool": <tool>, "target": <target>}`, the tool named without its server prefix, a create item
+keeping its plan's `slug`. The target
 is `<owner>/<repo> <title>` for an `issue_write` whose `method` is `create`, so an item matches one
 create, and `<owner>/<repo>#<n>` for one whose `method` is `update` and for `add_issue_comment`, as
 github-mcp-server names the parameters `owner`, `repo`, `title` and `issue_number`, compared
-byte for byte, case and any trailing newline included. No item is used up: a create's item matches
-every create with that exact title on that repository in the window, and an update's or a comment's
-every such call on that issue, as a Jira item does. `hooks/issue-gate.sh` allows a call from the main session only when the
+byte for byte, case and any trailing newline included. A target naming an issue not yet created
+holds `new:<slug>` for its number, as `<owner>/<repo>#new:<slug>`, until the create whose `<owner>/<repo>
+<title>` is a create item's target lands, and the number its result's url ends in replaces every
+`new:<slug>` token of that item's slug outside a create's target, the url being `issue.url` when the result wraps an `issue`,
+as github-mcp-server's `{"issue": {"id", "url"}, "method": "create"}` does, and `url` otherwise; a
+create whose url ends in no number is spent and substitutes nothing. Each call spends one item as a Jira call does, the target
+being the one `hooks/issue-gate.sh target` prints. `hooks/issue-gate.sh` allows a call from the main session only when the
 record's session is the call's, `t` is under 30 minutes old and not in the future, an item matches
 the tool and target exactly, and the call carries only the arguments a plan sends: a create
 `method`, `owner`, `repo`, `title`, `body` and `labels`; an update those and `issue_number`,
@@ -234,9 +322,8 @@ not parse in this shape, a subagent's call, a call with any other argument, such
 `milestone`, `type`, `parent_issue_number`, `issue_fields` or a `reaction`, and any call when jq is
 missing.
 
-Writers: the GitHub write plan (`skills/using-github/issues.md`, "Running it"), run by
-`ticket-draft` and `ticket-audit`, at the person's yes, with `jq` from the items it writes to
-`.review/github-approval-items.json`; both removed when the plan finishes or stops. Readers:
+Writers: `hooks/approval.sh`, as it writes the Jira record, from `.review/github-plan.json`, and
+again after each call it lists; the guard denies any other write of it. Readers:
 `hooks/issue-gate.sh`.
 
 Pinned by: tests/test_issue_gate.sh::with this session's record, a listed create, update and comment are allowed
