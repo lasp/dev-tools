@@ -150,7 +150,7 @@ class TrackerPack(unittest.TestCase):
         return [json.loads(line) for line in out.splitlines()]
 
     def test_every_scenario_is_well_formed_and_copies_fixtures_the_pack_holds(self):
-        self.assertEqual(len(self.known), 6)
+        self.assertEqual(len(self.known), 8)
         well_formed(self, self.known, {"widgets"})
         for s in self.known.values():
             self.assertTrue(s["id"].startswith("tracker-"), s["id"])
@@ -710,7 +710,7 @@ class Sandbox(unittest.TestCase):
 
     def test_every_generic_scenario_is_well_formed_and_runs_in_the_fixture(self):
         known = run.scenarios()
-        self.assertEqual(len(known), 43)
+        self.assertEqual(len(known), 44)
         well_formed(self, known, {"widgets"})
 
     def test_every_fixture_a_scenario_copies_is_in_the_pack(self):

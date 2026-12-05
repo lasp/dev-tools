@@ -454,7 +454,8 @@ recall or precision. The synthetic month is easier than real review prose, so it
 check that nothing regressed, and a real month's are the measure.
 
 To record a new run after a change to the extractor's prompt, run `guidance-extractor` on the ten
-comment lists with `standard/` as the ledger and decisions and no instruction file. Write its slice
+comment lists, 186 comments, given as the count, with `standard/` as the ledger and decisions and
+no instruction file, one slice, which `harvest.md` would cut in two. Write its slice
 under `runs/` and check it with `python3 scripts/guidance_check.py <slice> --comments
 sandbox/harvest/comments/*.json`. Then score it, and record the figures and the cost in this table
 and in the test's pins.

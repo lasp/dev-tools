@@ -631,6 +631,18 @@ A pull request that `implement-change` did not build is reviewed all the same. W
 | `revise` | Does not run | Does not run | Runs here and writes into a clone of the named repository (`revise`'s "The standard's repository") | Unchanged |
 | Everything else | Unchanged | Unchanged | Unchanged | Unchanged |
 
+Which checks run where with a `standard:` pointer. The plugin ships no pre-commit hook or CI job
+for a standard: its checks on the ledger and decisions, `scripts/rule_lint.py` and
+`scripts/entries_lint.py`, run inside `onboard` and `revise` when they write the standard, in a
+clone of the standard's repository, with `--repo` the code repository so a rule's scope and
+example are checked against its code. The code repository holds no ledger, so a hook of its own
+that read `standards/`, such as a rule-budget check, has nothing left to check and goes with the
+ledger; a hook that enforces a rule on the code, such as a version check, stays, since the code
+is still there. The standard's repository runs nothing on a hand edit unless it adds its own
+pre-commit or CI job running `rule_lint.py --ledger standards/review-rules.md --decisions
+standards/decisions.md --checks sync,wording,status,fields,budget`, the gates that need no code
+repository; otherwise the next `revise` catches what the edit broke.
+
 ## How the corpus grows
 
 Each kind of file has one home, and one way to change it:
@@ -801,7 +813,7 @@ session-start line or `work` says something unexpected, these files are what it 
 | `harvest/threads/`, `harvest/records/`, `harvest/captured-<repo>/` | `pr-reader` in `harvest` mode, for `revise` and `onboard`: each merged pull request's dump (`pages/`, `pr.json`, `reviews.json`, `comments.json`, `issue-comments.json`, `body.md`, `judged.json`, and `comment-list.json`, every comment with its own authorship, from `scripts/comment_list.py`) and the record `scripts/record.py` rebuilt from it | `revise`, which copies the records into `standards/log/<repo>/` with `scripts/archive_records.py`; `thread-analyst`, for each record's authorship | Replaced at each harvest, and restored from the log's capture at `revise` `prepare` step 1, another covered repository's into `captured-<repo>/` |
 | `harvest/report.md` | `revise capture`, and `prepare` step 1 when it captures, this repository when its git shows a merge the log lacks and each other covered repository always: `pr-reader`'s harvest block | `scripts/capture.py store`, which keeps each pull request's line in the log | Replaced at each capture |
 | `harvest/analysis/` | `thread-analyst`, one `pr-NNNN.md` per merged pull request with a record, within the cap of `revise`'s `harvest.md`, for `revise` and `onboard` | `revise`, for the report's front page, through `scripts/block_tally.py` | A pull request's block is replaced when it is analyzed again; copied into the log by `revise capture`, which removes the directory before its analysts run, and removed and restored from the log's capture at `revise` `prepare` step 1 |
-| `harvest/guidance/`, `harvest/guidance-<repo>/` | `guidance-extractor`, one `slice-<n>.json` per slice of about 300 comments, and the tally, this repository's and each other covered repository's, for `revise`, checked by `scripts/guidance_check.py` | `revise`, for the report's head, and through `scripts/guidance_tally.py` for its clusters, proposals and held candidates | Removed and rewritten at each revision |
+| `harvest/guidance/`, `harvest/guidance-<repo>/` | `guidance-extractor`, one `slice-<n>.json` per slice of about 150 comments, and the tally, this repository's and each other covered repository's, for `revise`, checked by `scripts/guidance_check.py` | `revise`, for the report's head, and through `scripts/guidance_tally.py` for its clusters, proposals and held candidates | Removed and rewritten at each revision |
 | `harvest/` | `onboard`'s first rules: `threads.yaml`, `measurements.md` | The person | Not cleared by the tools |
 | `harvest/context-refresh.md` | `revise`, its context refresh | The person, marking the refresh proposals | Rewritten at each revision |
 | `ratchet-proposal.diff` | `revise`: the accepted change to this repository's `standards/`, instruction file and pull request template, and to the documents accepted `doc/` proposals name | The driver, to apply and open as a pull request | Not cleared by the tools |

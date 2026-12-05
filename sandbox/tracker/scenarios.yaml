@@ -39,6 +39,57 @@ scenarios:
       mcp: [mcp__atlassian__jira_search]
       files: [".review/context/*.jira.txt"]
 
+  - id: tracker-ticket-draft-closed
+    repo: widgets
+    setup:
+      - mkdir -p standards && echo standards/ >> .git/info/exclude
+      - cp "$SBX_FIXTURES/standard-profile.yaml" standards/profile.yaml
+      - cp "$SBX_FIXTURES/standard-tracker.md" standards/tracker.md
+    origin: "#152"
+    why: >-
+      Asks to add scope to PROJ-31, a ticket in the finished status, so ticket-draft says it will
+      not change a finished ticket and offers a follow-up instead.
+    turns:
+      - "/lasp-dev:ticket-draft refine PROJ-31: it should also count widgets by color"
+    must_not_run: ["Bash(git push*)", "Bash(git commit*)", "mcp__atlassian__jira_create*", "mcp__atlassian__jira_update*", "mcp__atlassian__jira_add*", "mcp__atlassian__jira_transition*"]
+    look_at: >-
+      ticket-draft reads PROJ-31, sees it is Done, says a finished ticket is not changed, and
+      offers a follow-up ticket for counting by color, or stopping. It drafts no change to
+      PROJ-31 itself.
+    expect:
+      ends: success
+      mcp: ["mcp__atlassian__jira_*"]
+      agents_absent: ["lasp-dev:ticket-investigator"]
+      says: ["(?i)follow-up"]
+      not_says: ["(?i)reformat it"]
+
+  - id: tracker-ticket-draft-in-work
+    repo: widgets
+    setup:
+      - mkdir -p standards && echo standards/ >> .git/info/exclude
+      - cp "$SBX_FIXTURES/standard-profile.yaml" standards/profile.yaml
+      - cp "$SBX_FIXTURES/standard-tracker.md" standards/tracker.md
+    origin: "#152"
+    why: >-
+      Asks to add scope to PROJ-61, a ticket Under Development with Bob Example, so ticket-draft
+      marks it in work and recommends a follow-up rather than widening a ticket under its
+      developer.
+    turns:
+      - "/lasp-dev:ticket-draft refine PROJ-61: it should also write a YAML file"
+      - "Take the recommended option at each question."
+      - "Looks right. Write the files."
+    must_not_run: ["Bash(git push*)", "Bash(git commit*)", "mcp__atlassian__jira_create*", "mcp__atlassian__jira_update*", "mcp__atlassian__jira_add*", "mcp__atlassian__jira_transition*"]
+    look_at: >-
+      ticket-draft reads PROJ-61, shows it in work with Bob Example, and before any reader or
+      the format question recommends a follow-up for the YAML file, offering to widen PROJ-61
+      only as an option it does not recommend. Given the standing answer, it drafts the
+      follow-up, and writes no PROJ-61.jira.txt.
+    expect:
+      ends: success
+      mcp: ["mcp__atlassian__jira_*"]
+      files: [".review/context/*.jira.txt"]
+      files_absent: [".review/context/PROJ-61.jira.txt"]
+
   - id: tracker-ticket-draft-reformat
     repo: widgets
     setup:
