@@ -19,7 +19,8 @@ SKILL.md's steps is below; the rest runs as written, `settle.md` and `reformat.m
   issue where SKILL.md says Atlassian does; Atlassian is needed only for the year plan, which is
   skipped without it and said once, as "Reads" says.
 - **Step 1.** `<ticket>.original.txt` holds the issue's body verbatim. The opening block's heading
-  is `## #12 · <title>` and its second line `Issue · <state> · <labels, or no labels>`.
+  is `## #12 · <title>` and its second line `Issue · <state> · <labels, or no labels>`, with
+  `in work: <assignee, or no assignee>` added on an issue in work, as SKILL.md step 1 says.
 - **Step 2.** The `search` reader is given `Tracker: github <owner/repo>` in place of `Jira:
   <project>`.
 - **Steps 3 and 5.** An issue has no epic, component, due date or typed link. The year-plan month,
