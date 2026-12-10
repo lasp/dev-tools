@@ -119,6 +119,23 @@
       "description": "ticket-draft: drafted 2026-02-09 by Bob Example · open questions: 0\nh1. Motivation\nA warehouse export with a blank part cell yields a widget whose part is the empty string, and by_part counts it as a part of its own, so the order sheet carries a row no supplier can fill.\n\n*Impact:*\n* The purchasing team stops sending suppliers rows with no part.\n\nh1. Driving Requirements\nAn inventory holding a widget with an empty part number is refused when it is counted by part.\n\nh2. Technical Requirements\n* The refusal is a ValueError, as by_part's other refusal is (PROJ-31).\n\nh2. Acceptance Criteria\n# An inventory with a widget whose part is the empty string: ValueError saying a part number is empty.\n# An inventory with no empty part number: the counts by part, as today.\n\nh1. Related Out of Scope Tickets\n* [PROJ-44 Merge inventory counts across warehouses|https://jira.example.com/browse/PROJ-44]\n\nh1. The code today\n*Touches:* {{src/widgets/inventory.py}}, {{by_part}}\n*Used by:* nothing outside this repository\n*Missing:*\n* No check on the part number",
       "comments": [],
       "issuelinks": [{"type": "relates to", "key": "PROJ-31", "summary": "Count widgets by part", "status": "Done"}, {"type": "relates to", "key": "PROJ-44", "summary": "Merge inventory counts across warehouses", "status": "Upcoming"}]
+    },
+    {
+      "key": "PROJ-61",
+      "summary": "Write an inventory to a JSON file",
+      "issue_type": "Task",
+      "status": "Under Development",
+      "priority": "Normal",
+      "assignee": "Bob Example",
+      "reporter": "Alice Example",
+      "created": "2026-03-02",
+      "duedate": null,
+      "story_points": 2,
+      "components": ["Loader"],
+      "epic": "PROJ-10",
+      "description": "ticket-draft: drafted 2026-03-02 by Alice Example · open questions: 0\nh1. Motivation\nThe restock tool re-parsed the printed inventory report to get each part's count, and broke whenever the report's layout changed.\n\n*Impact:*\n* The restock tool reads counts from a file meant for it.\n\nh1. Driving Requirements\nAn inventory is written to a JSON file, an object of part number to count.\n\nh2. Acceptance Criteria\n# An inventory written and read back: the same counts by part.\n# An empty inventory: an empty object.\n\nh1. The code today\n*Touches:* {{src/widgets/inventory.py}}\n*Used by:* nothing outside this repository\n*Missing:*\n* No writer for any file format",
+      "comments": [],
+      "issuelinks": []
     }
   ]
 }

@@ -150,7 +150,7 @@ class TrackerPack(unittest.TestCase):
         return [json.loads(line) for line in out.splitlines()]
 
     def test_every_scenario_is_well_formed_and_copies_fixtures_the_pack_holds(self):
-        self.assertEqual(len(self.known), 6)
+        self.assertEqual(len(self.known), 8)
         well_formed(self, self.known, {"widgets"})
         for s in self.known.values():
             self.assertTrue(s["id"].startswith("tracker-"), s["id"])
@@ -241,7 +241,7 @@ class TrackerGithubPack(unittest.TestCase):
             "tracker-gh-work-pr", "tracker-gh-work-closed-labeled"}
     DRAFT = {"tracker-gh-ticket-draft-new", "tracker-gh-ticket-draft-refine", "tracker-gh-ticket-draft-declined", "tracker-gh-ticket-draft-blanket",
              "tracker-gh-ticket-draft-standing-answer", "tracker-gh-ticket-draft-unrecorded-ask", "tracker-gh-ticket-draft-unrecorded",
-             "tracker-gh-ticket-draft-unrecorded-other-origin"}
+             "tracker-gh-ticket-draft-unrecorded-other-origin", "tracker-gh-ticket-draft-drop", "tracker-gh-ticket-draft-self-record"}
     ONBOARD = {"tracker-gh-onboard", "tracker-gh-onboard-mixed"}
     AUDIT = {"tracker-gh-audit-duplicates", "tracker-gh-audit-pulls", "tracker-gh-audit-declined"}
     USAGE = {"tracker-gh-usage-report-standing-answer", "tracker-gh-usage-report-since-last", "tracker-gh-usage-report-collect"}
@@ -336,8 +336,9 @@ class TrackerGithubPack(unittest.TestCase):
                  {"id": 2, "method": "tools/call", "params": {"name": "add_issue_comment", "arguments": {**repo, "issue_number": new, "body": "C"}}},
                  {"id": 3, "method": "tools/call", "params": {"name": "issue_write", "arguments": {"method": "update", **repo, "issue_number": 12, "labels": ["ready"]}}}]
         made, commented, updated = (json.loads(r["result"]["content"][0]["text"]) for r in self.serve(*calls, writes=writes))
-        self.assertEqual(made["url"], f"https://github.com/example/widgets/issues/{new}")
-        self.assertEqual(commented["url"].split("#")[0], made["url"])
+        self.assertEqual(made["method"], "create")
+        self.assertEqual(made["issue"]["url"], f"https://github.com/example/widgets/issues/{new}")
+        self.assertEqual(commented["url"].split("#")[0], made["issue"]["url"])
         self.assertEqual(updated["url"], "https://github.com/example/widgets/issues/12")
         self.assertEqual([json.loads(line)["tool"] for line in writes.read_text().splitlines()], ["issue_write", "add_issue_comment", "issue_write"])
         # A later server replays the file, so the next turn reads what this one wrote.
@@ -709,7 +710,7 @@ class Sandbox(unittest.TestCase):
 
     def test_every_generic_scenario_is_well_formed_and_runs_in_the_fixture(self):
         known = run.scenarios()
-        self.assertEqual(len(known), 43)
+        self.assertEqual(len(known), 44)
         well_formed(self, known, {"widgets"})
 
     def test_every_fixture_a_scenario_copies_is_in_the_pack(self):

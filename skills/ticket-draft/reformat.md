@@ -11,6 +11,8 @@ nothing from the mapping: say so in one line and offer the full draft, `ticket-d
 1. **Read the ticket** with its comments and links, with one `source-reader` running `ticket
    <key>`. Write its description, verbatim, to `.review/context/<ticket>.original.txt` with the
    Write tool, and keep its `Original request comment:` line, as SKILL.md step 1 does.
+   A closed ticket, as SKILL.md step 1 defines it, is not reformatted: say its description is
+   not changed, and stop.
 2. **Map it.** Every fact in the old text lands in one place in the new, or on a list of what
    was removed, each with its reason: said twice, or how the code is built, which goes to the
    context page's For planning. Nothing else is cut, and nothing is added that the old text, its

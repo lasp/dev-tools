@@ -4,7 +4,8 @@ The structure and clarity rules of `writing/SKILL.md` that a short body needs, a
 then the two rules every skill that writes text follows: links and public repositories, and
 controlled content.
 
-- Summary first: what changes and why, in a sentence or two.
+- Summary first: what changes and why, in a sentence or two; a pull request body opens on the
+  problem and then says what changes.
 - Each section leads with its point; detail follows.
 - Consequence before cause: what goes wrong and for whom, then the cause, then the fix.
 - A list for parallel items, a table for items compared across attributes, prose for reasoning.

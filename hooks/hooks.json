@@ -25,6 +25,15 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/approval.sh\" prompt",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PreToolUse": [
@@ -34,6 +43,16 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/build-record.sh\" guard",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Write|Edit|MultiEdit|NotebookEdit|AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/approval.sh\" guard",
             "timeout": 5
           }
         ]
@@ -117,6 +136,26 @@
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/save-page.sh\"",
             "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/approval.sh\" answer",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*__(jira_create_issue|jira_update_issue|jira_add_comment|jira_create_issue_link|jira_link_to_epic|jira_transition_issue|jira_assign_issue|jira_edit_comment|confluence_create_page|confluence_update_page|confluence_update_page_section|issue_write|add_issue_comment)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/approval.sh\" spend",
+            "timeout": 5
           }
         ]
       }

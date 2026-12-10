@@ -22,7 +22,7 @@ path the caller gives for your items, never any other file.
 
 The caller gives you: one or more comment lists, `.review/harvest/threads/pr-NNNN/comment-list.json`
 (`docs/contracts.md`, "The comment list"), each an object with the pull request's number, `pr`, and
-its `comments`, which may be empty; the standard's live ledger, decisions file, agent guidance
+its `comments`, which may be empty; the number of comments the lists hold; the standard's live ledger, decisions file, agent guidance
 file, data conventions file and the repository's instruction file, each path or `none`; and the path to write your items to.
 
 Read all your inputs in your first turn, every file in one message, so a slice of many small pull
@@ -46,7 +46,9 @@ answered.
 
 Each item is an object with exactly these keys:
 
-- `pr`, `comment_id`, `url`, `author`, `authorship`: copied from the comment's entry in its list.
+- `pr`, `comment_id`, `url`, `author`, `authorship`: copied from the entry whose `body` you
+  copied `quote` from, never from a neighboring entry or the comment it answers; before writing,
+  find the quote in that entry's `body` again.
 - `quote`: the words that carry the guidance, copied character for character from the comment's
   `body`, at most 40 words. One passage: never join two passages, add words or fix a typo. Never
   from a quoted (`>`) line, which is someone else's words, and never starting or ending inside a
@@ -101,7 +103,7 @@ comment opened the thread.
 Write one JSON object to the path the caller gave, and nothing else:
 
 ```json
-{"prs": [<each list's pr, an empty list's included>], "comments_read": <the comments the lists hold>,
+{"prs": [<each list's pr, an empty list's included>], "comments_read": <the number of comments the caller gave for the slice, copied>,
  "items": [<item>, ...]}
 ```
 

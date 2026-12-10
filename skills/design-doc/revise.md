@@ -69,14 +69,12 @@ skill's steps.
      section. Every write, the section write included, also flattens every mention and profile
      macro on the page to `@Name` text and rewrites every image, as `using-confluence`'s "Writing
      to Confluence" says. Page history keeps them all.
-   - **The prompts that follow**: Claude Code asks again at each call, as the plugin's hook asks
-     at every Confluence write. A no there stops the run: what landed stays, and the rest is
-     handed over to paste.
-
-   Ask **Write it** (Recommended), **Change it**, **Paste it myself**, or **Stop**. When a
-   section to write holds a macro or an inline comment, **Write the rest** (Recommended) takes
-   Write it's place: it writes every other section and hands that one over to paste, since an
-   edit in the editor keeps both. That section is written, dropping them, only when the person
+   Write the plan file with its command, one item per write, as `using-confluence`'s "Writing to
+   Confluence" says.
+   Ask **Publish <n> to <page title>** (Recommended), **Change it**, **Paste it myself**, or
+   **Stop**. When a section to write holds a macro or an inline comment, the plan file leaves it
+   out, and the widget's yes is **Publish <m> to <page title>** in place of Publish <n>, `<m>` the
+   writes left; it writes every other section and hands that one over to paste, since an edit in the editor keeps both. That section is written, dropping them, only when the person
    says so in their own words; it is never one of the options.
 5. **Write**, as `using-confluence`'s "Writing to Confluence" sets out: read the version again,
    and when it moved, read, diff and ask again. Then one `confluence_update_page_section` per

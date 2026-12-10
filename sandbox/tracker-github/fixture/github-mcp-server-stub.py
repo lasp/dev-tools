@@ -12,8 +12,9 @@ JSON line `{"tool": <name>, "arguments": <its arguments>}`; at start it replays 
 later turn's server sees the issues an earlier turn wrote. A replayed create whose line also holds
 `"seeded": {"login", "created_at"}`, which only a scenario's setup writes, is that login's issue,
 created then. A created issue takes the next number
-after every issue and pull request the fixture holds. Each write returns `{"id", "url"}`, as the
-server's minimal response does. A label is recorded as sent, as GitHub would create one it does not
+after every issue and pull request the fixture holds. A create returns
+`{"issue": {"id", "url"}, "method": "create"}`, and an update or a comment `{"id", "url"}`, as the
+server does. A label is recorded as sent, as GitHub would create one it does not
 know, so a scenario's verify checks the labels it may use. `run.py` neither allows nor denies a
 writing stub's two write tools, so only a hook's allow lets a call through under `dontAsk`.
 
@@ -197,7 +198,8 @@ def write(name: str, args: dict) -> dict:
             i.pop("state_reason", None)
     else:
         raise ValueError(f"unknown method {method!r}")
-    return {"id": str(n * 100), "url": url(args, "issues", n)}
+    done = {"id": str(n * 100), "url": url(args, "issues", n)}
+    return {"issue": done, "method": "create"} if method == "create" else done
 
 
 def call(name: str, args: dict):

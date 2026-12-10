@@ -7,7 +7,7 @@ description: >
 user-invocable: false
 metadata:
   author: lasp-dev
-  version: 1.9.1
+  version: 1.10.0
 ---
 
 ## The project
@@ -248,11 +248,13 @@ server's write tools are there, the skill makes these writes itself through a wr
 
 ## Writing to Jira
 
-A skill writes to Jira through a write plan, `${CLAUDE_SKILL_DIR}/write-plan.md`: every write a
-pass proposes, shown as one numbered list, approved once with any items dropped, then run in
-order and read back. Two skills make one: `ticket-draft`, for the ticket it drafted, the tickets a
-split creates, its follow-up tickets, a merge, and the links and fields between them; and
-`ticket-audit`, for the actions its sweeps propose, a merge included. Where the write tools are there, writing is the default and pasting
+Every write to Jira from the main session goes through a write plan,
+`${CLAUDE_SKILL_DIR}/write-plan.md`: every write a pass proposes, shown as one numbered list,
+approved once with any items dropped, then run in order and read back. `ticket-draft` makes one
+for the ticket it drafted, the tickets a split creates, its follow-up tickets, a merge, and the
+links and fields between them; `ticket-audit` for the actions its sweeps propose, a merge included.
+Any other write is a plan of its own, built from that file: a direct request, such as "close these
+12", and a Jira write in a `pr-review` session alike, one item or many. Where the write tools are there, writing is the default and pasting
 the alternative; anything a plan does not write is handed over to paste, as "Copy-paste output"
 sets out. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin root>/…` in a file this skill reads starts there. A plan holds to all of this:
 
@@ -271,19 +273,21 @@ sets out. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin ro
   plan's yes. An assignee is a name the person gave, or one a source the item cites names, such
   as a milestone, never a guess. The move from the filed status to the approved one is the ticket writer's approval (The
   ticket workflow), proposed only when the person asks for it.
+- **A posted comment is edited** only when the person asked in their own words for that comment
+  to be edited, as an item of a plan, shown now and after.
 - **Only when the person asks for it in their own words**, as its own write with its own yes,
-  never in a plan: deleting an issue, a comment or a link, editing a posted comment, and moving a
-  ticket to another project.
+  never in a plan: deleting an issue, a comment or a link, and moving a ticket to another project.
 - **Read it back.** After the plan runs, read each ticket it touched and say what landed, with
   its key. A failed call is reported with its error verbatim and is not retried with other
   arguments unasked.
 - **A subagent never writes.** It returns the proposed items, and the skill that ran it asks.
 
 The plugin's `hooks/atlassian-gate.sh` allows a write when the main session makes it and the
-approval record the plan writes at the person's yes, `.review/jira-approval.json`, lists that tool
-on that target for this session, and asks at every other Atlassian write: one no record lists, one
-a subagent makes, one a plan cannot hold, an update that uploads local files, and any write to
-Confluence. Claude Code's own `ask` rules
+approval record, `.review/jira-approval.json`, lists that tool on that target for this session,
+and asks at every other Atlassian write: one no record lists, one a subagent makes, one a plan
+cannot hold, an update that uploads local files, and a page move. `hooks/approval.sh` writes the
+record from the person's yes at the plan's gate, from the plan file the skill writes as it shows
+the plan, and refuses any other writer of it. Claude Code's own `ask` rules
 still prompt at each call they match (the README, "Permissions").
 
 ## JQL that works
