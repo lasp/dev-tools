@@ -26,7 +26,8 @@ Read-only until step 6, a note or a draft at step 2 aside. The standard, where `
 from `<plugin root>`, which can carry the same wording. In each adopted repository in scope:
 `standards/`, the instruction file the ledger links to if it still keeps wording there, `.github/PULL_REQUEST_TEMPLATE.md` and
 check configuration. The review threads an entry's `evidence:` line names, read-only, through
-GitHub as `using-github` sets out. A Confluence page or Jira issue the correction cites, read-only, as
+GitHub as `using-github` sets out, the forge server picked by its "Picking the server" with
+`--repo <host>/<owner>/<repo>` for a repository other than this one. A Confluence page or Jira issue the correction cites, read-only, as
 `using-confluence` and `using-jira` describe. The shared `standards/rule-bar.md`, which a
 corrected rule still passes.
 
@@ -86,7 +87,9 @@ thread: PRRT_x                     # when there is one
    - *Prior corrections.* Every `correction-*.yaml` under the same `log/` naming the ID, shown as
      its own row, so a rule corrected one way last month is not silently corrected back.
    - *By source.* A Confluence page or Jira issue the correction cites, read through one
-     `source-reader`, with the task `page <id>` or `ticket <key>`. An item the block lists as
+     `source-reader`, with the task `page <id>` or `ticket <key>`; a server line it returns,
+     `undecided` included, is answered as `<plugin root>/skills/work/servers.md`'s "Agents" sets
+     out. An item the block lists as
      `Withheld:` is not drawn on until the person clears it; its question goes to them.
 
    When no route finds the ID or the words, say so with what was searched, and stop.

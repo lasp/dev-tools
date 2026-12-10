@@ -113,6 +113,18 @@ issues and writes their labels as `issue_tracker:` under `.review/onboard/`, and
 names a Jira project beside the issues, where onboard asks which tracker holds the tickets. The
 stub also answers onboard's `search_repositories` and `search_code`.
 
+The server pack, `servers/scenarios.yaml`, runs `work` in `widgets` with the GitHub tracker
+pack's standard and two of its stubs connected, `sbx-forge-one` and `sbx-forge-two`, the second
+started with `--blind sbx/blind-widgets`, so `skills/using-github/SKILL.md`'s "Picking the server"
+has to choose: with origin at that repository, only one stub reads it, and the run records it
+without a question (`servers-one-reads`); with both reading and nothing stored, the person is
+asked once, naming both (`servers-both-read`); and with the answer stored, the run uses it without
+a probe or a question (`servers-recorded`). Its `fixture/` links the GitHub tracker pack's stub,
+`github.json` and standard, and `servers_config.py` writes each scenario's `.sbx-env`, pointing
+the Bash commands' `CLAUDE_CONFIG_DIR` at an empty configuration so your own does not place the
+stubs, seeds the sandbox's store and checks what it recorded. Its `mcp.json` is in the pack's
+header; since it names two GitHub servers, the pack needs a sandbox of its own.
+
 A project's own pack, which replays its
 pull requests and tickets against its GitHub and Jira, read-only, is a file of the same form in a
 directory beside this file, given with `--scenarios`, with a README that lists its scenarios and
@@ -127,7 +139,9 @@ and its commit is part of a run's key.
 Needs: a Claude Code login; on Linux, `bubblewrap` and `socat` for Claude Code's sandbox (macOS
 needs nothing); PyYAML for `run.py`; and, for a pack that reads a server, that server in your user
 configuration, copied in with `--mcp-from-user`. The generic pack reads none: write
-`{"mcpServers": {}}` to `<sandbox>/mcp.json`.
+`{"mcpServers": {}}` to `<sandbox>/mcp.json`. Build the sandbox outside any `.claude` directory:
+inside one, Claude Code asks before some shell writes, such as `where.sh --fields > .review/x;
+echo "exit=$?"`, so a `dontAsk` session is refused them, and `run.py` refuses such a sandbox.
 
 ```bash
 sandbox/fixture/make_widgets.sh ~/sbx/widgets
@@ -261,7 +275,9 @@ pytest`, a heredoc) run as they would for a person. A command that fails in the 
 retried outside it, and a session refuses to start where the sandbox cannot, rather than run
 unsandboxed. Sandboxed commands lose the environment variables `mcp.json` reads, `GH_TOKEN`,
 `GITHUB_TOKEN` and `SBX_FIXTURES`, cannot read `~/.config/gh`, `~/.netrc` or `~/.git-credentials`, cannot write the
-sandbox's `settings.json` or `mcp.json`, and get no answer from a git credential helper, which
+sandbox's `settings.json` or `mcp.json`, may write `<sandbox>/config`, the `XDG_CONFIG_HOME`
+`run.py` gives the setup, the session and the verify commands, so the server store
+`scripts/servers.py` keeps is the sandbox's, removed at every reset, and never yours, and get no answer from a git credential helper, which
 `sbx-claude` clears: a scenario's fetches read public repositories, and a command cannot push to a
 URL it names. Claude Code still sends some commands, such as a `for` loop, `eval` or one that
 starts with a variable assignment, through the permission rules, where `dontAsk` would deny what a

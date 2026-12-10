@@ -795,7 +795,7 @@ Pinned by: tests/test_sandbox.py::test_the_no_standard_scenario_quotes_works_no_
 
 ## The profile
 
-Version: 17
+Version: 18
 
 Fields: each key is, first, the repository's standard's, read in the working directory's checkout
 when it is that repository, the owner being the argument's, or the `origin` remote's, never the
@@ -805,7 +805,7 @@ pointer"); for another repository of the same owner, that standard when its `pro
 repository, as a revision harvesting every repository a standard covers reads it, and a standard
 there that is refused or cannot be fetched refuses that query too. A standard with a `profiles/`
 directory covers several repositories: its `profile.yaml` holds only the project settings,
-`ticket`, `posted_text`, `github_server`, `issue_tracker`, `internal`, `attribution` and `surface`, and
+`ticket`, `posted_text`, `issue_tracker`, `internal`, `attribution` and `surface`, and
 `profiles/<repo>.yaml` only each repository's own, the rest; a setting in the other file, a pointer
 from a repository with no file there, a pointer to a standard with no `profiles/`, and a pointer in
 the standard's own `profile.yaml` are refused (version 13). The standard's own repository, its
@@ -817,7 +817,9 @@ level, and a survey that fails is refused; and otherwise the plugin's default pr
 `standards/default-profile.yaml`, which reads `not yet recorded` for what only a repository can
 give (version 11): `ticket` (`pattern`, `project`), `public`, `template`, `downstream`, `tests`
 (`command`), `coverage` (`command`), `lint` (`command`, `regex`), `types` (`regex`), `gates`
-(`tests`), `github_server`, `posted_text`, `depth` (`light`, `deep`), `corpus` gone (version 13).
+(`tests`), `posted_text`, `depth` (`light`, `deep`), `corpus` gone (version 13), `github_server` gone
+(version 18): a profile that sets it is refused as any unknown key is, and the server each role uses is
+"The server store"'s.
 No team layer is read: its owners, team files, profiles and the fork refusal are gone
 (version 15). Any value but the project sections' below may read `not yet recorded`, and a
 standard sets a section whole: one whose section reads `not yet recorded`, other than
@@ -899,6 +901,37 @@ is read by `hooks/where.sh` into its `profile=` field, the build hook's Gates li
 `quickstart`.
 
 Pinned by: tests/test_profile.py::test_a_value_of_the_wrong_shape
+
+## The server store
+
+Version: 1
+
+Fields: `${XDG_CONFIG_HOME:-~/.config}/lasp-dev/servers.json`, the person's, outside every
+repository: one JSON object whose keys are repositories, each the `origin` remote, or the forge's
+`--repo`, normalized as `<host>/<owner>/<repo>`, lowercased, without scheme, user, port, trailing slash or `.git`, so every
+clone of a repository shares its key; an ssh host alias stays as written and is a key of its own.
+Each value maps a role, `forge`, `tracker` or `wiki`, to the name of the MCP server that serves it
+for that repository, as its tools are named, `mcp__<name>__`. `{"github.com/org/repo": {"forge":
+"github-org", "tracker": "atlassian"}}` is one. A store that is not valid JSON or not of this form,
+an unknown role or an empty name included, is refused, naming the file. A missing file is an empty
+store. `scripts/servers.py <role> --found <name>... [--host <host> | --repo <host>/<owner>/<repo>]`
+prints `use <name>`, `probe <name>...` or `none`, as its docstring sets out: a stored answer wins
+while it is among the servers found and the configuration does not place it at another host.
+`--repo`, for the forge only, names a repository other than the checkout, such as the plugin's or
+the standard's: the key and the forge's host come from it, and no `origin` remote is read.
+`--record <name> [--repo <host>/<owner>/<repo>]` sets one role of the `origin` remote's entry, or
+`--repo`'s, keeping the rest, and writes the file whole through a temporary file beside it. Exit 1,
+naming the cause: an unknown role or argument, `--host` for the forge, `--repo` for the tracker or
+the wiki, the forge or `--record` with no `origin` remote and no `--repo`, a remote or `--repo`
+that is not `<host>/<owner>/<repo>`, or a store refused.
+
+Writers: `servers.py --record`, run by a skill or a caller after one probe read, or after the
+person's answer when several did, as `skills/using-github/SKILL.md`'s "Picking the server" sets
+out; the person, deleting an entry to be asked again. An answer the MCP configuration settles is
+never stored. Readers: `servers.py`, run by `using-github`, `using-jira`, `using-confluence` and
+the skills and agents that follow them; `quickstart`, which reports the entry for the repository.
+
+Pinned by: tests/test_servers.py::test_a_recorded_answer_is_used_in_any_clone_of_the_repository
 
 ## The ticket shape
 

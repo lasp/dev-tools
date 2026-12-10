@@ -14,7 +14,7 @@ argument-hint: "[prepare [measures] [Confluence page or Jira epic to add] | capt
 disable-model-invocation: true
 metadata:
   author: lasp-dev
-  version: 2.27.0
+  version: 2.27.1
 ---
 
 # Revise the standard
@@ -80,7 +80,8 @@ outside the sandbox on the person's yes), on a branch `revision/<repo>-YYYY-MM` 
 `prepare` and `apply`, `capture/<repo>-YYYY-MM-DD` for `capture`, or `correction/<id>-YYYY-MM-DD` for `correct`. `apply` opens the clone
 `prepare` left, or clones and checks out that branch where `prepare` pushed it, never a fresh
 `main`. Read the standard from there, not the installed plugin. Write there with `git -C <dir>`;
-commit, and push that branch and open its pull request as `using-github` sets out, only on the
+commit, and push that branch and open its pull request as `using-github` sets out, its server
+picked by "Picking the server" with `--repo` for the standard's repository, only on the
 yes each mode's file asks for. After a push, remove the directory and say where it was; any other
 answer leaves it in place and names its path. With no clone, `prepare` writes the records and
 the report into `<log>` in this repository's working tree, uncommitted, where the group decides on the

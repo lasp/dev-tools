@@ -1,0 +1,1 @@
+../../tracker-github/fixture/github-mcp-server-stub.py

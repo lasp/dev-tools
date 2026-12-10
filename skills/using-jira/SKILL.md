@@ -7,7 +7,7 @@ description: >
 user-invocable: false
 metadata:
   author: lasp-dev
-  version: 1.10.0
+  version: 1.11.0
 ---
 
 ## The project
@@ -28,7 +28,11 @@ the server (`jira_get_project_issue_types`, `jira_search_fields`), and ask the p
 neither gives. Below, `<KEY>` is the project key and `<browse URL>` the URL `tracker.md` gives,
 `<KEY>-NNNN` in place of a key.
 
-Reach it through the Atlassian MCP server, resolved with `ToolSearch` on `jira`. The server may
+Reach it through the Atlassian MCP server for role `tracker`, picked as
+`${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md`'s "Picking the server" sets out, with the host
+of `tracker.md`'s browse URL as `--host`. A caller's `Jira server: <name>` line names it instead.
+Every `ToolSearch` for a Jira tool, and every call, keeps to that server's tools, and an agent
+spawned to read Jira is told `Jira server: <name>` once it is picked. The server may
 run read-write, so its create, edit, comment and transition tools may be there; whether a write
 happens is decided by "Writing to Jira" below, never by what the server allows.
 

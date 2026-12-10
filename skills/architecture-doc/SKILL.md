@@ -10,7 +10,7 @@ description: >
 argument-hint: "[revise] <repository | page ID | URL | file | text>"
 metadata:
   author: lasp-dev
-  version: 1.2.0
+  version: 1.2.1
 ---
 
 Every question, and every file it writes, follows `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin root>/…` in a file this skill reads starts there.
@@ -68,7 +68,8 @@ their yes to `source-reader` as a `Cleared:` line.
   a person does with it; list every interface, not ten", and as claims the person's description
   and any page's statements about that repository. A repository not on disk is named as unread.
 - **A branch or pull request about to merge**, when the person names one: checked out as above,
-  and its description and changed files through GitHub, as `using-github` says, given to the
+  and its description and changed files through GitHub, on the server `using-github`'s "Picking
+  the server" picks for role `forge`, given to the
   investigator with the claims.
 - **A page the person gives as the source or to write over**, in this session:
   `confluence_get_page` with Markdown, and once more with `convert_to_markdown: false` to list
@@ -167,7 +168,7 @@ page's content in the page's own words, so what they confirm is what readers wil
    assistance level" sets, and ask: **Looks right** (Recommended), **Change it**, folded in and
    asked again, **Stop**, which keeps `draft.md`, or **Let's discuss**.
 8. **Publish: the gate.** `ToolSearch` for `confluence_create_page`, or `confluence_update_page`
-   when the person gave a page to write over; without it, say that the server is read-only, in
+   when the person gave a page to write over, on the server `using-confluence` picked; without it, say that the server is read-only, in
    one line, or not connected, as `servers.md` sets out with the publish as what is lost, and hand
    over `draft.md` to paste. Otherwise show, in the message
    that asks, as "Writing to Confluence" says:
