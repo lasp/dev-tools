@@ -45,9 +45,8 @@ so a verdict never names a sha its lane did not run at.
    the repository's top level, adding `--head <branch>` for a branch, and write its output to
    `.review/downstream/surface.txt`. With a symbol as the argument, the surface is that one name.
    An exit of 1 is a stop: say its stderr, and never read the empty output as nothing removed.
-   When stderr says `surface not read for <files>`, say `could not check: <files>`, to the person
-   and in `.review/downstream/report.md`, since what a change removes in a language the script
-   does not parse is unknown.
+   When stderr says `surface not read for <files>`, tell the person `could not check: <files>` and
+   stop, since what a change removes in a language the script does not parse is unknown.
    Nothing listed: say so and stop, since nothing a consumer imports went away; when stderr says
    the product definitions were not read, say that too, since a removal there is not covered.
 2. **The consumers.** When the preamble's test makes this repository a covered upstream or one

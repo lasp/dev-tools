@@ -39,8 +39,10 @@ It runs from anywhere in the repository; the paths are the top level's.
 Exits 1 naming the cause when git fails, the profile is refused, or a Python module, its `__all__`
 or a YAML file on either side cannot be read. It also exits 1, naming the files, when the change
 deletes, modifies or renames a source file outside the tests in a language it does not parse, one
-whose suffix `UNPARSED` lists, since what such a file removes is unknown. A file of any other type
-is skipped. Stdlib only.
+whose suffix `UNPARSED` lists, a `.pyi` stub included, since what such a file removes is unknown.
+A test is a file under a `tests`, `test` or `__tests__` directory, one named `test_*` or
+`conftest.py`, or one named `*.test.*` or `*.spec.*`. A file of any other type is skipped. Stdlib
+only.
 """
 
 from __future__ import annotations
@@ -58,7 +60,7 @@ ENUM_BASES = re.compile(r"(Enum|Flag)$")
 UNPARSED = frozenset({
     ".c", ".h", ".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx", ".pyx", ".pxd", ".f", ".for", ".f90", ".f95",
     ".f03", ".f08", ".pro", ".m", ".jl", ".r", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".rs", ".go",
-    ".java", ".kt", ".cs", ".swift", ".rb",
+    ".java", ".kt", ".cs", ".swift", ".rb", ".cu", ".cuh", ".pyi",
 })
 
 
@@ -82,7 +84,12 @@ def git(*args: str) -> str:
 
 def is_test(path: str) -> bool:
     parts = PurePosixPath(path).parts
-    return any(p in ("tests", "test") for p in parts[:-1]) or parts[-1].startswith("test_") or parts[-1] == "conftest.py"
+    return (
+        any(p in ("tests", "test", "__tests__") for p in parts[:-1])
+        or parts[-1].startswith("test_")
+        or parts[-1] == "conftest.py"
+        or any(m in parts[-1].split(".")[1:-1] for m in ("test", "spec"))
+    )
 
 
 def public(name: str) -> bool:

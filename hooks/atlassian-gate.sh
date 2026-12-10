@@ -16,12 +16,12 @@
 # files, a confluence_update_page carrying a parent_id, which moves the page, a tool the plan does
 # not use, and any write a subagent makes, which never writes.
 #
-# A read is a tool whose name, after a jira_ or confluence_ prefix, opens with get_, search,
-# list_, check_, download_ or batch_get_, or whose camelCase name opens with get, list, search,
-# lookup, download, export or diff. Any other tool, one a later server version adds included,
-# counts as a write outside the plan; only mcp-atlassian's tool names can be allowed by a plan, so
-# every other server's write is asked about. Input it cannot read, or any call when jq is missing,
-# is asked about too.
+# The name is matched in any case. A read is a tool whose name, after its jira_ or confluence_
+# prefix when it has one, opens with get_, search, list_, check_, download_ or batch_get_ in any
+# case, or with get, list, lookup, download, export or diff followed by a capital. Any other tool,
+# one a later server version adds included, counts as a write outside the plan; only mcp-atlassian's
+# lower-case tool names can be allowed by a plan, so every other server's write is asked about.
+# Input it cannot read, or any call when jq is missing, is asked about too.
 #
 # With the argument `target`, it prints the target of a call it could allow as a JSON string, or
 # nothing, and decides nothing: scripts/approval.py reads it to spend the item a call used, so the
@@ -48,14 +48,18 @@ record="$top/.review/jira-approval.json"
 tool=$(printf '%s' "$input" | jq -r '.tool_name // empty' 2>/dev/null)
 agent=$(printf '%s' "$input" | jq -r '.agent_id // empty' 2>/dev/null)
 op=${tool##*__}
-case "$op" in
-  jira_*|confluence_*) verb=${op#*_} ;;
-  executeWrite|executeDestructive|*[Jj]ira*|*[Cc]onfluence*) verb=$op ;;
+lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+lop=$(lower "$op")
+case "$lop" in
   "") ask "The Atlassian gate could not read the tool name. Allow it only if you know the call writes nothing."; exit 0 ;;
-  *) exit 0 ;;
+  jira_*|confluence_*) verb=${op#*_} ;;
+  *jira*|*confluence*) verb=$op ;;
+  *) [ "$op" = executeWrite ] || [ "$op" = executeDestructive ] || exit 0; verb=$op ;;
+esac
+case "$(lower "$verb")" in
+  get_*|search*|list_*|check_*|download_*|batch_get_*) exit 0 ;;
 esac
 case "$verb" in
-  get_*|search*|list_*|check_*|download_*|batch_get_*) exit 0 ;;
   get[[:upper:]]*|list[[:upper:]]*|lookup[[:upper:]]*|download[[:upper:]]*|export[[:upper:]]*|diff[[:upper:]]*) exit 0 ;;
 esac
 [ -n "$agent" ] && { ask "$op writes to Jira or Confluence from a subagent, and a subagent never writes. Deny it unless you asked for this call yourself."; exit 0; }
@@ -100,10 +104,16 @@ case "$op" in
       jira_*) ask "$op is not an item of a write plan you approved in this session: $record does not list it with this target. Allow it only if you asked for exactly this."; exit 0 ;;
     esac ;;
 esac
+server=""
 case "$op" in
   executeWrite|executeDestructive)
-    ask "$op runs a write through the Atlassian server, which may be to Jira or Confluence and which no write plan holds. Allow it only if you asked for exactly this." ;;
-  *[Cc]onfluence*)
+    ask "$op runs a write through its server, which may be to Jira or Confluence and which no write plan holds. Allow it only if you asked for exactly this."
+    exit 0 ;;
+  jira_*|confluence_*) ;;
+  *) server=" through a server whose tools no write plan can allow" ;;
+esac
+case "$lop" in
+  *confluence*)
     # What the call writes, as the person saw it at the skill's gate: the page and, for a section
     # write, its heading. Each value is cut to 80 characters and loses its quotes, backslashes and
     # control characters, since the reason is printed inside a JSON string and a value the model
@@ -116,6 +126,15 @@ case "$op" in
           (if $i.heading_text then "section '\''\($i.heading_text | v)'\''" else empty end),
           (if $i.space_key and ($i.page_id | not) then "in space \($i.space_key | v)" else empty end) ]
         | join(", ") end' 2>/dev/null)
-    ask "$op writes to Confluence${what:+ ($what)}, and no write plan you approved in this session lists it. Allow it only if it is the write you said yes to at the skill's gate, or asked for yourself." ;;
-  *) ask "$op writes to Jira outside a write plan. Allow it only if you asked for exactly this." ;;
+    if [ -n "$server" ]; then
+      ask "$op writes to Confluence${what:+ ($what)}$server. Allow it only if it is the write you said yes to at the skill's gate, or asked for yourself."
+    else
+      ask "$op writes to Confluence${what:+ ($what)}, and no write plan you approved in this session lists it. Allow it only if it is the write you said yes to at the skill's gate, or asked for yourself."
+    fi ;;
+  *)
+    if [ -n "$server" ]; then
+      ask "$op writes to Jira$server. Allow it only if it is the write you said yes to, or asked for yourself."
+    else
+      ask "$op writes to Jira outside a write plan. Allow it only if you asked for exactly this."
+    fi ;;
 esac

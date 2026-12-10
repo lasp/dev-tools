@@ -7,7 +7,8 @@
 # about, a tool the list does not know is asked about, a tool from another server passes, and with
 # `target` it prints only the target of a write it could allow. Feeds it the Atlassian Rovo MCP
 # server's Jira and Confluence tools too, and checks that each read passes, each write and
-# executeWrite or executeDestructive is asked about, and none is allowed by a record. Also checks
+# executeWrite or executeDestructive is asked about, and none is allowed by a record, and that a
+# name in upper case is gated by its verb the same way and never allowed by a record. Also checks
 # that hooks.json's matcher sends it every such tool and no other.
 # Run: bash tests/test_atlassian_gate.sh
 set -u
@@ -265,12 +266,31 @@ rm -f .review/jira-approval.json
 check "a Rovo Confluence write says it is a Confluence write" \
   'rovo updateConfluenceContent "{}" .hookSpecificOutput.permissionDecisionReason | grep -q "^updateConfluenceContent writes to Confluence"'
 check "executeWrite says it may write to Jira or Confluence" \
-  'rovo executeWrite "{}" .hookSpecificOutput.permissionDecisionReason | grep -q "^executeWrite runs a write through the Atlassian server"'
+  'rovo executeWrite "{}" .hookSpecificOutput.permissionDecisionReason | grep -q "^executeWrite runs a write through its server, which may be to Jira or Confluence"'
 check "a Rovo write from a subagent is asked about" \
   'run_agent mcp__claude_ai_Atlassian__editJiraIssue | jq -e ".hookSpecificOutput.permissionDecision == \"ask\"" >/dev/null'
 check "a Rovo tool that names no product passes with no output" '[ -z "$(run mcp__claude_ai_Atlassian__executeRead)" ]'
 check "another server's tool naming Jira in snake case is gated by its verb" \
   'asks mcp__tracker__create_jira_issue && [ -z "$(run mcp__tracker__get_jira_issue)" ]'
+check "another server's Confluence write says no write plan can allow its server's tools" \
+  'rovo createConfluenceContent "{}" .hookSpecificOutput.permissionDecisionReason | grep -q "^createConfluenceContent writes to Confluence through a server whose tools no write plan can allow"'
+check "another server's Jira write says no write plan can allow its server's tools" \
+  'rovo createJiraIssue "{}" .hookSpecificOutput.permissionDecisionReason | grep -q "^createJiraIssue writes to Jira through a server whose tools no write plan can allow"'
+check "an mcp-atlassian Confluence write outside a plan keeps its reason" \
+  'run mcp__atlassian__confluence_delete_page | jq -e ".hookSpecificOutput.permissionDecisionReason | startswith(\"confluence_delete_page writes to Confluence, and no write plan you approved\")" >/dev/null'
+upper_writes="JIRA_CREATE_ISSUE JIRA_DELETE_ISSUE CONFLUENCE_CREATE_PAGE CONFLUENCE_UPDATE_PAGE createJIRAIssue"
+quiet=""
+for t in $upper_writes; do asks "mcp__composio__$t" || quiet="$quiet $t"; done
+check "an upper-case Jira or Confluence write is asked about" '[ -z "$quiet" ]'
+loud=""
+for t in JIRA_GET_ISSUE JIRA_SEARCH JIRA_LIST_PROJECTS CONFLUENCE_GET_PAGE CONFLUENCE_SEARCH; do [ -z "$(run "mcp__composio__$t")" ] || loud="$loud $t"; done
+check "an upper-case snake-case read passes with no output" '[ -z "$loud" ]'
+check "an upper-case Confluence write says it is a Confluence write" \
+  'run mcp__composio__CONFLUENCE_CREATE_PAGE | jq -e ".hookSpecificOutput.permissionDecisionReason | startswith(\"CONFLUENCE_CREATE_PAGE writes to Confluence\")" >/dev/null'
+upper() { jq -cn --arg t "mcp__composio__$1" '{tool_name:$t, tool_input:{project_key:"PROJ"}, session_id:"s1"}' | "$gate" | jq -r .hookSpecificOutput.permissionDecision; }
+approve '[{"tool":"JIRA_CREATE_ISSUE","target":"PROJ"},{"tool":"jira_create_issue","target":"PROJ"}]'
+check "a record does not allow an upper-case name, even one it lists" '[ "$(upper JIRA_CREATE_ISSUE)" = ask ]'
+rm -f .review/jira-approval.json
 
 check "the reason names the tool" \
   'run mcp__jira__jira_delete_issue | jq -e ".hookSpecificOutput.permissionDecisionReason | startswith(\"jira_delete_issue writes\")" >/dev/null'
@@ -310,6 +330,9 @@ check "hooks.json sends the gate every Rovo Jira and Confluence tool, executeWri
 sent=""
 for t in $rovo_other; do printf '%s' "mcp__claude_ai_Atlassian__$t" | grep -qE "^($matcher)$" && sent="$sent $t"; done
 check "hooks.json sends it no Rovo tool that names no product" '[ -z "$sent" ]'
+missed=""
+for t in $upper_writes JIRA_GET_ISSUE CONFLUENCE_SEARCH; do printf '%s' "mcp__composio__$t" | grep -qE "^($matcher)$" || missed="$missed $t"; done
+check "hooks.json sends it a name that mentions Jira or Confluence in any case" '[ -z "$missed" ]'
 check "hooks.json sends it no GitHub tool" \
   '! printf "%s" mcp__github-example__pull_request_review_write | grep -qE "^($matcher)$"'
 
