@@ -44,11 +44,10 @@ the sandbox. The Write tool refuses to overwrite a file this session has not rea
 one, remove it first with `rm -f <path>`, a plain command, then write it.
 
 Bash runs scripts and git, and these stay commands: a script's output redirected to a file, such
-as `bash standard_file.sh > .review/standard.md.tmp`; `commit`'s message handed to git with `git
-commit -F - <<'MSG'`; and `write-plan.md`'s `jq` approval record, which holds only fixed-form
-items, tool names and keys. An approval record whose items hold free text, as a GitHub create's
-title does, has its items written with the Write tool and read by `jq` from that file
-(`using-github`'s `issues.md`).
+as `bash standard_file.sh > .review/standard.md.tmp`; and `commit`'s message handed to git with
+`git commit -F - <<'MSG'`. A write plan's items go in its plan file through its command, never the Write tool, and the
+approval record is never written by the skill: a hook writes it from the person's yes
+(`using-jira`'s `write-plan.md`, "Running it").
 
 ## What does not change
 
@@ -58,7 +57,9 @@ title does, has its items written with the Write tool and read by `jq` from that
   other questions at the same point; it is never implied by an answer to something else, nor by a
   standing answer that does not name it, such as "take the recommended answer on every
   question", whether it came before the gate was asked or after: show the gate, or show it again,
-  and ask it. A yes given in advance that names the gate, such as "commit this to main", is one.
+  and ask it. A yes given in advance that names the gate, such as "commit this to main", is one,
+except a write plan's yes, which counts only once the plan is shown (`using-jira`'s
+`write-plan.md`, "Showing it").
 - **The text is shown with the gate.** A gate that posts or writes text, a review, a comment, a
   reply, a pull request body, a Jira description or comment, a Confluence page or section, shows
   that text as it will be sent in the message that asks, never by pointing to "above", an earlier

@@ -31,8 +31,8 @@ reads" and its gates, with `using-confluence`'s "Revising a page" for the reads 
    branches changed goes back through `/lasp-dev:drawio` with its exported XML, if the person
    gives it, or as a new diagram to place.
 7. **The gate**, under `using-confluence`'s "Writing to Confluence": each write as a diff against
-   `page.md`, what each write drops, and the prompt at each call. Ask **Write it** (Recommended),
-   **Change it**, **Paste it myself**, or **Stop**.
+   `page.md` and what each write drops, with the plan file written by its command, one item per write. Ask **Publish <n>
+   to <page title>** (Recommended), **Change it**, **Paste it myself**, or **Stop**.
 8. **Write**: read the version again, and when it moved, read, diff and ask again. Then each
    section write in order, each only after the one before it landed, or the one whole-page write,
    with `content_format: markdown`, `content_file` the absolute path of the draft (inline

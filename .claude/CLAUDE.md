@@ -57,10 +57,11 @@ Every skill, agent and hook is held to these; a change that breaks one says why.
   write to paste: `ticket-draft` at step 8, and `ticket-audit` at Apply. It writes to Confluence
   only at `design-doc`'s publish step and its `revise` mode, and `architecture-doc`'s and
   `process-doc`'s publish steps and `revise` modes, each on the person's yes, as `using-confluence`'s "Writing to Confluence" sets out, and otherwise hands the page over to
-  paste. `hooks/atlassian-gate.sh` allows a Jira write from the main session only when the
-  approval record the plan writes at the person's yes, `.review/jira-approval.json`, lists that
-  tool on that target for this session, and asks before every other Atlassian call that is not a
-  read, every Confluence write included.
+  paste. `hooks/atlassian-gate.sh` allows a Jira or Confluence write from the main session only
+  when the approval record, `.review/jira-approval.json`, lists that tool on that target for this
+  session, and asks before every other Atlassian call that is not a read. `hooks/approval.sh`
+  writes the record from the person's yes at the plan's gate, from the plan file the skill writes
+  as it shows the plan, Confluence publishes included, and refuses any other writer of it.
 - A rule's wording lives once, in its ledger entry's `> ` lines, and `hooks/rules.sh` loads the
   rules that apply to the repository into every session; Copilot does not see them. A ledger whose
   wording is still in `.github/instructions/*.instructions.md` links it from each entry until its

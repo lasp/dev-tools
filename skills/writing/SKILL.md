@@ -9,7 +9,7 @@ description: >
 argument-hint: "[text | file]"
 metadata:
   author: lasp-dev
-  version: 1.2.3
+  version: 1.2.4
 ---
 
 # Writing for a reader
@@ -40,15 +40,17 @@ A rewrite that alters what the text asserts is a defect, however much better it 
 ## Structure
 
 Which sections a document has belongs to its format: the ticket format in `${CLAUDE_PLUGIN_ROOT}/standards/ticket-format.md`, the pull
-request sections in the repository's `.github/PULL_REQUEST_TEMPLATE.md`, and in an adopted
-repository `pr-create/body.md`, a document's own template. This section sets how each of those sections reads.
+request sections in the repository's `.github/PULL_REQUEST_TEMPLATE.md`, and otherwise
+`pr-create/body.md`, a document's own template. This section sets how each of those sections reads.
 
-- **Summary first.** The opening says what changes and why, in a sentence or two. A reader who
-  stops there knows whether the document concerns them.
-- **Each section leads with its point.** A pull request's Context opens with one sentence that
-  names the affected function and what goes wrong in it; how the function works follows. A
-  ticket's opens with why the work is needed. A "Key design choices and
-  open questions" bullet opens with the thing to look at, a decision with what was decided.
+- **Summary first.** The opening says what changes and why, in a sentence or two; a pull request
+  opens on the problem, in its Motivation, and what changes follows in its Change Summary. A
+  reader who stops there knows whether the document concerns them.
+- **Each section leads with its point.** A pull request's Motivation opens with one sentence, in the past
+  tense, on whoever or whatever the problem fell on and what it cost; how it works now
+  waits for the Change Summary. A
+  ticket's opens with why the work is needed. A pull request's "Design
+  decisions" bullet opens with the thing to look at, a decision with what was decided.
   Detail follows.
 - **Consequence before cause.** For a bug, a finding or an impact: what goes wrong and for whom,
   then the cause, then the fix. A reader learns whether to worry before learning why.
