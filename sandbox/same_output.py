@@ -56,7 +56,7 @@ TOP = HERE.parent
 FIELDS = [
     "source", "ticket.pattern", "ticket.project", "public", "template", "downstream",
     "tests.command", "coverage.command", "lint.command", "lint.regex", "types.regex", "gates.tests",
-    "github_server", "posted_text", "depth.light", "depth.deep",
+    "posted_text", "depth.light", "depth.deep",
 ]
 # Set only by a standard's project settings and the default profile, so read through --defaults alone.
 PROJECT_FIELDS = ["jira.statuses", "jira.roles", "jira.pr_statuses", "internal.domains", "internal.private_repositories",
@@ -69,7 +69,7 @@ OWN_PROFILES = {
         "template: not yet recorded\ndownstream: [acme-app]\ntests:\n  command: 'npm test'\n"
         "coverage:\n  command: 'npm run coverage'\nlint:\n  command: 'npm run lint'\n"
         "  regex: 'npm[[:space:]]+run[[:space:]]+lint'\ntypes:\n  regex: 'tsc'\n"
-        "gates:\n  tests: 'npm[[:space:]]+test'\ngithub_server: github\nposted_text: plain\n"
+        "gates:\n  tests: 'npm[[:space:]]+test'\nposted_text: plain\n"
         "depth:\n  light:\n    - {glob: 'docs/**', brief: documentation}\n  deep: ['schema/**']\n"
     ),
     "refused": "flavor: blue\n",

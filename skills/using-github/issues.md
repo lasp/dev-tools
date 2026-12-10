@@ -8,8 +8,8 @@ read-back and the paste file. The ticket is an issue in that confirmed repositor
 issue_tracker.location`, or this repository's own issues when that prints `none`; its key is the
 number, `12` in file names and arguments, `#12` wherever a person reads it. Showing the plan, its
 gate, the order, running it and failures are `<plugin root>/skills/using-jira/write-plan.md`'s,
-read with the differences below; the server is picked as `<plugin root>/skills/using-github/SKILL.md`
-says.
+read with the differences below; the server is picked as `<plugin root>/skills/using-github/SKILL.md`'s
+"Picking the server" sets out for role `tracker`, before the first call.
 
 ## The issue
 

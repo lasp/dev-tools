@@ -9,7 +9,7 @@ description: >
 argument-hint: "[revise] <page ID | URL | file | text>"
 metadata:
   author: lasp-dev
-  version: 1.1.0
+  version: 1.1.1
 ---
 
 Every question, and every file it writes, follows `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin root>/…` in a file this skill reads starts there.
@@ -156,7 +156,7 @@ them back.
    **Looks right** (Recommended), **Change it**, folded in and asked again, **Stop**, which keeps
    `draft.md`, or **Let's discuss**.
 8. **Publish: the gate**, under `using-confluence`'s "Writing to Confluence". `ToolSearch` for
-   the write tool; without it, say that the server is read-only, in one line, or not connected,
+   the write tool on the server `using-confluence` picked; without it, say that the server is read-only, in one line, or not connected,
    as `servers.md` sets out with the publish as what is lost, and hand over `draft.md` to paste;
    show, in the message that asks, as "Writing to Confluence" says, where the page goes,
    a space and parent proposed from the project's `wiki.md` for a new page

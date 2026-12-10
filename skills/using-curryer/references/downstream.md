@@ -40,4 +40,5 @@ When the change looks generic enough to belong in curryer, or mission-specific e
 downstream, say so, by the test in `../SKILL.md`.
 
 GitHub reads, such as an open curryer pull request in step 1 of the porting loop, go through the
-server `skills/using-github/SKILL.md` picks for the repository's owner.
+forge server `skills/using-github/SKILL.md`'s "Picking the server" picks for the repository read,
+named with `--repo <host>/<owner>/<repo>` when it is not the checkout.

@@ -9,7 +9,8 @@ GitHub Issues, a plan follows this file with the items, tools, record and read-b
 
 ## When the tools are there
 
-Find the Atlassian server's write tools with `ToolSearch`. Writing is the default whenever
+Find the write tools of the Jira server `using-jira` picked with `ToolSearch`, keeping to that
+server's tools. Writing is the default whenever
 `jira_create_issue`, `jira_update_issue` and `jira_add_comment` are found, and pasting the
 alternative. An item whose tool is not loaded is marked `paste: <tool> not loaded` and left to
 paste while the rest is written: the links need the server's `jira_links` toolset, which an

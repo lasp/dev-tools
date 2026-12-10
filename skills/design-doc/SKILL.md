@@ -8,7 +8,7 @@ description: >
 argument-hint: "[revise] <page ID | URL | file | text> [change]"
 metadata:
   author: lasp-dev
-  version: 1.2.0
+  version: 1.2.1
 ---
 
 Every question, and every file it writes, follows `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin root>/…` in a file this skill reads starts there.
@@ -206,7 +206,8 @@ them back.
    `${CLAUDE_PLUGIN_ROOT}/skills/pr-review/comment-style.md`'s "AI assistance level" sets, and
    ask: **Looks right** (Recommended), **Change it**, folded in and asked again, **Stop**, which
    keeps `draft.md`, or **Let's discuss**.
-7. **Publish: the gate.** `ToolSearch` for `confluence_update_page`; without it, say that the
+7. **Publish: the gate.** `ToolSearch` for `confluence_update_page` on the server
+   `using-confluence` picked; without it, say that the
    server is read-only, in one line, or not connected, as `servers.md` sets out with the publish
    as what is lost, and hand over `draft.md` to paste. Otherwise
    show, in the message that asks, as `using-confluence`'s "Writing to Confluence" says:
@@ -229,7 +230,7 @@ them back.
    over `draft.md` to paste, as "Writing to Confluence" sets out.
 
    **With pasted or file notes** there is no page to update. `ToolSearch` for
-   `confluence_create_page`; without it, say why as the update's gate does, and hand over
+   `confluence_create_page` on the server `using-confluence` picked; without it, say why as the update's gate does, and hand over
    `draft.md` to paste. Otherwise propose a parent
    from the area's page under "Technical Documentation", with why, and ask the person to confirm
    it or name another. The gate names the space, the parent and the title, its plan file holds the

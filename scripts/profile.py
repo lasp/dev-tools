@@ -105,7 +105,6 @@ SCHEMA: dict = {
     "lint": {"command": "str", "regex": "str"},
     "types": {"regex": "str"},
     "gates": {"tests": "str"},
-    "github_server": "str",
     "posted_text": "str",
     "depth": {"light": "light", "deep": "list"},
 }
@@ -132,7 +131,7 @@ PROJECT_SCHEMA: dict = {
 # The name `issue_tracker` had when Jira was the only tracker; a file's `jira:` is read as
 # `issue_tracker:` with `kind: jira`.
 ALIAS = "jira"
-PROJECT_KEYS = ("ticket", "posted_text", "github_server", "issue_tracker", ALIAS, "internal", "attribution", "surface")
+PROJECT_KEYS = ("ticket", "posted_text", "issue_tracker", ALIAS, "internal", "attribution", "surface")
 # The issue_tracker fields a standard may leave out: with no location, each repository's own issues.
 OPTIONAL = {"issue_tracker.location"}
 # Set to 1, as a hook runs, to read a standard elsewhere only as already fetched.

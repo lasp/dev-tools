@@ -20,7 +20,6 @@ PROJECT = """ticket:
   pattern: 'PROJ-\\d+'
   project: PROJ
 posted_text: workflow
-github_server: ''
 jira:
   statuses:
     - {name: New, next: ticket-draft, role: filed}
@@ -568,7 +567,7 @@ class Score(Fixture):
         self.assertEqual(cls["coverage.command"], "conflict")
         self.assertEqual(cls["posted_text"], "project default")
         self.assertEqual(cls["depth.deep"], "missing")
-        self.assertEqual(len(self.rows), 15)
+        self.assertEqual(len(self.rows), 14)
 
     def test_a_value_no_repository_file_states_is_marked_likely_stale(self):
         self.assertIn("likely stale", self.rows["tests.command"]["note"])
@@ -625,7 +624,7 @@ class Score(Fixture):
         rows = {r["key"]: r for r in json.loads(out.stdout)}
         self.assertEqual((rows["posted_text"]["cls"], rows["posted_text"]["plugin_source"]), ("missing", "standards/profile.yaml"))
         self.assertEqual(rows["tests.command"]["plugin_source"], "standards/profile.yaml")
-        self.assertEqual(rows["github_server"]["plugin_source"], "standards/default-profile.yaml")
+        self.assertEqual(rows["depth.deep"]["plugin_source"], "standards/default-profile.yaml")
 
     def test_an_inferred_value_is_derived_and_says_from_what(self):
         row = self.rows["lint.command"]
@@ -646,7 +645,7 @@ class Score(Fixture):
     def test_the_table_counts_tiers_once_each_and_the_session_start(self):
         out = score(self.path, self.root)
         self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertIn("tiers: derived 7 · agent file 2 · human file 1 · plugin store 5", out.stdout)
+        self.assertIn("tiers: derived 7 · agent file 2 · human file 1 · plugin store 4", out.stdout)
         chars = sum(len(FILES[p]) for p in SESSION)
         self.assertIn(f"session start: ~{chars // 4} tokens (characters / 4) from {', '.join(SESSION)}", out.stdout)
 

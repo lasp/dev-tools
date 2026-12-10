@@ -10,7 +10,7 @@ description: >
 argument-hint: "[file | collect [<report file>...]] [since YYYY-MM-DD]"
 metadata:
   author: lasp-dev
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # Usage report
@@ -64,7 +64,8 @@ The window closes now. It opens at the first of these that applies, and the summ
 For the second, the plugin's repository is the `homepage` in
 `${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json`, `https://github.com/<owner>/<repo>`. Resolve
 the GitHub tools, the issue write tool among them, as `${CLAUDE_SKILL_DIR}/../using-github/SKILL.md`
-says, and take the person's login from `get_me`. Then `list_issues` on `<owner>/<repo>` with
+says, picking the forge server as its "Picking the server" sets out, with
+`--repo github.com/<owner>/<repo>`, and take the person's login from `get_me`. Then `list_issues` on `<owner>/<repo>` with
 `orderBy: CREATED_AT`, `direction: DESC`, `fields: ["number", "title", "user", "created_at"]` and
 `perPage: 100`, and no `state` or `labels`, so closed and unlabeled issues count too, paging with
 `after` until an issue whose title begins `usage-report:` and whose author is that login, or none

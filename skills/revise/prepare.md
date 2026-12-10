@@ -143,7 +143,8 @@ record `sources`.
      `inner.procedure` line, and every `kind: procedure` note. Each is about the plugin, not this
      repository, so it becomes a `skill-feedback` draft, never a `ROADMAP.md` row, unless it is
      settled. Once per distinct skill or agent named, from the plugin's repository, `<plugin
-     root>/.claude-plugin/plugin.json`'s `homepage`, as `using-github` sets out: its commits
+     root>/.claude-plugin/plugin.json`'s `homepage`, as `using-github` sets out, its forge server
+     picked by its "Picking the server" with `--repo github.com/<owner>/<repo>`: its commits
      touching `skills/<name>` or `agents/<name>.md` since the earliest merge date among its
      findings, else the record's `date:` (`list_commits` with that `path` and `since`, or `gh api`),
      reading a commit's diff only for a subject that reads as the fix; and one page of thirty
@@ -386,7 +387,8 @@ record `sources`.
     the records stay in `<log>` here, as `revise`'s "The standard's repository" says, and no draft
     pull request is offered. With a clone, in the same widget, a second question, which counts only with **Commit and push the branch**: open the
     pushed branch as a draft pull request on the standard's repository, as `using-github` sets
-    out, so the group can discuss each proposal in its review before or during the meeting?
+    out, its forge server picked by its "Picking the server" with `--repo <host>/<owner>/<repo>`
+    naming the standard's repository, so the group can discuss each proposal in its review before or during the meeting?
     **Open a draft pull request** or **No pull request**, neither recommended, since it turns on
     whether the group discusses before it meets. The question shows the title,
     `Standards revision · <repo> · YYYY-MM`, and the body as they will be sent: the report's path

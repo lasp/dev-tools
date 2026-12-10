@@ -9,7 +9,7 @@ description: >
 argument-hint: "[question]"
 metadata:
   author: lasp-dev
-  version: 1.11.1
+  version: 1.12.0
 ---
 
 # Quickstart
@@ -52,15 +52,17 @@ but the two `ToolSearch` lookups below, each command in a Bash call of its own, 
   service's URL and token in step 5's command, its token from steps 3 and 4, and step 6. For
   GitHub, telling the skill you use the `gh` CLI also works (`gh auth status` shows whether it is
   signed in), and for Jira or Confluence, pasting a ticket's or page's text when a skill asks.
-  With more than one GitHub server, the agents pick one as
-  `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md`'s "Picking the server" says; when that matches none or several, say so with the names,
-  and the fix is `claude mcp remove` and `add-json` under a name that matches. Check no variable by
-  name, and report only each server's name, status and URL or command.
+  With more than one server for a role, the skills pick one per repository as
+  `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md`'s "Picking the server" says: report the one
+  recorded for this repository, read with `cat` from `${XDG_CONFIG_HOME:-~/.config}/lasp-dev/servers.json`
+  under the `origin` remote as `<host>/<owner>/<repo>`, lowercased, or, with none recorded, that one
+  is picked at first use, by the host each server's configuration names, or by a read with each and
+  one question when several read. Check no variable by name, and report only each server's name,
+  status and URL or command.
 
-  Every other server the list shows is named with its status alone, and what it means here: a further GitHub server, its line carrying `api.githubcopilot.com`, serves another owner's
-  repositories, picked by the owner in its name as
-  `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md`'s "Picking the server" says; any other
-  server is not used by this plugin's skills.
+  Every other server the list shows is named with its status alone, and what it means here: a further GitHub server, its line carrying `api.githubcopilot.com`, is one more the skills pick
+  among per repository, as "Picking the server" says; any other server is not used by this
+  plugin's skills.
 
 Then, in this repository: whether it has a standard, a `standards/` directory or a `standard:`
 pointer in `standards/profile.yaml`, and the branch's ticket key,

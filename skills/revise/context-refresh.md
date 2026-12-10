@@ -4,7 +4,9 @@ Read by `revise`'s `prepare.md` first, as "Then read the project's sources" says
 harvest. Its proposals go under the report's "Proposals" at step 8, and the unreachable,
 unrefreshable and new pages under "Context".
 
-Candidates only: no entry under `context/` is edited here. For each
+Candidates only: no entry under `context/` is edited here. Confluence is read on the server
+`<plugin root>/skills/using-confluence/SKILL.md` picks for role `wiki`, and Jira on the one
+`<plugin root>/skills/using-jira/SKILL.md` picks for role `tracker`, each before its first call. For each
 entry, from the `Source:` and `Read:` lines `context/README.md` defines:
 - A Confluence page: its current version and last-updated date, from one `confluence_search`
   on `id = <page>` (several entries in one query), which returns them without the body. For an
