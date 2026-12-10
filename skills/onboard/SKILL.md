@@ -1,9 +1,10 @@
 ---
 name: onboard
 description: >
-  Surveys a repository for the facts the plugin works from, asks only what detection and its
-  standard leave open, and on a yes writes the standard's settings or a pointer to another
-  repository's standard; then offers to draft first review rules from merged review threads. Use
+  Surveys a repository for the facts the plugin works from, and the tracker's statuses and fields
+  when the servers are connected, asks only what detection and its standard leave open, and on a
+  yes writes the standard's settings or a pointer to another repository's standard; where it has
+  no review rules, then offers to draft the first ones from merged review threads. Use
   when asked to "onboard this repository", "survey this repo", "what does the plugin know about
   this repo" or "draft the first review rules". Not for this machine's setup (quickstart) or
   changing existing rules (revise).
