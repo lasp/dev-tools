@@ -56,7 +56,7 @@ skill's steps.
      has its text split by formatting, or whose span holds a layout, or a macro or table with
      headings inside.
 4. **The gate.** `ToolSearch` for the write tool, `confluence_update_page_section`, or on
-   Reformat `confluence_update_page`; without it, say that the server is read-only, in one line,
+   Reformat `confluence_update_page`, on the server `using-confluence` picked; without it, say that the server is read-only, in one line,
    or not connected, as `<plugin root>/skills/work/servers.md` sets out with the writes as what is
    lost, and hand over the sections, or `draft.md`, to paste. Otherwise show every
    section in the one message that asks, each once, as `using-confluence`'s "Writing to

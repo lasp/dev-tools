@@ -11,7 +11,7 @@
         "docs.h5py.org", "docs.pydantic.dev", "pydantic.dev", "boto3.amazonaws.com", "docs.aws.amazon.com"],
       "allowLocalBinding": true
     },
-    "filesystem": {"denyWrite": ["/{sandbox}/settings.json", "/{sandbox}/mcp.json"], "allowWrite": ["/tmp", "/private/tmp"]},
+    "filesystem": {"denyWrite": ["/{sandbox}/settings.json", "/{sandbox}/mcp.json"], "allowWrite": ["/tmp", "/private/tmp", "/{sandbox}/config"]},
     "credentials": {
       "files": [
         {"path": "~/.config/gh", "mode": "deny"},

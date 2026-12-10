@@ -11,8 +11,8 @@ a project's own scenario pack kept outside the plugin; its fixtures are the `fix
 beside it, which setup and verify commands, and the session, read as `$SBX_FIXTURES`, so
 `mcp.json` can name a server the pack serves as `${SBX_FIXTURES}/<file>`.
 
-A run resets both sandbox clones to their pins, runs the scenario's setup, then its turns in one
-session through `sbx-claude`, the second and later resuming the first, and stops at the first
+A run resets both sandbox clones to their pins and removes the server store, runs the scenario's
+setup, then its turns in one session through `sbx-claude`, the second and later resuming the first, and stops at the first
 turn that does not end in success, then runs its verify commands, recording each that fails. Run
 <n> of a variant goes to <sandbox>/runs/<scenario>/<variant>/<n>/: `stream.jsonl`, `final.md` (the
 last message) and `summary.json`, the facts every reader below works from. Running a variant
@@ -346,11 +346,19 @@ def holding(sandbox: Path, who: str, wait: bool):
             f.flush()
 
 
+def store(sandbox: Path) -> Path:
+    """The server store `scripts/servers.py` keeps in a run, under the sandbox's own
+    XDG_CONFIG_HOME, so no run reads or writes the person's."""
+    return sandbox / "config" / "lasp-dev" / "servers.json"
+
+
 def reset(sandbox: Path) -> None:
-    """Both clones back to their pinned commits, out of any rebase or merge a run left paused, with untracked and ignored files gone but .venv kept,
+    """The server store removed, so each scenario starts with none but what its setup seeds, and
+    both clones back to their pinned commits, out of any rebase or merge a run left paused, with untracked and ignored files gone but .venv kept,
     origin fetching from the URL `sandbox.sh` gave it and kept as `sandbox.fetch`, every `origin/*` back at the branches of the bare
     repository under remotes/ and `main` at its `main`, the source's when the sandbox was built, and every other local branch
     deleted, since a scenario's setup may have moved, made or deleted any of them."""
+    store(sandbox).unlink(missing_ok=True)
     for name, (sha, branch) in pins(sandbox).items():
         repo = sandbox / "repos" / name
         fetch = subprocess.run(["git", "-C", str(repo), "config", "--get", "sandbox.fetch"], capture_output=True, text=True).stdout.strip()
@@ -603,7 +611,8 @@ def flags(summary: dict) -> list[str]:
 
 def run_once(sandbox: Path, scenario: dict, plugin: Path, out: Path, env: dict) -> dict:
     repo = sandbox / "repos" / scenario["repo"]
-    shell_env = {**os.environ, "SBX_FIXTURES": str(fixture_dir())}
+    config = {"XDG_CONFIG_HOME": str(store(sandbox).parents[1])}
+    shell_env = {**os.environ, "SBX_FIXTURES": str(fixture_dir()), **config}
     for command in scenario.get("setup", []):
         child(command, shell=True, check=True, cwd=repo, env=shell_env)
     base = git(repo, "rev-parse", "HEAD")
@@ -615,7 +624,7 @@ def run_once(sandbox: Path, scenario: dict, plugin: Path, out: Path, env: dict) 
     for turn, prompt in enumerate(scenario["turns"], 1):
         cmd = [str(HERE / "sbx-claude"), str(sandbox), scenario["repo"], str(log), *(["--resume", session] if session else [])]
         child([*cmd, "--", prompt], check=False, capture_output=True, text=True,
-              env={**os.environ, **env, "SBX_PLUGIN_DIR": str(plugin), "SBX_FIXTURES": str(fixture_dir())})
+              env={**os.environ, **env, "SBX_PLUGIN_DIR": str(plugin), "SBX_FIXTURES": str(fixture_dir()), **config})
         if tokens:
             in_files += file_leaks(repo, base, before, tokens, turn)
         ends = results(events(log))

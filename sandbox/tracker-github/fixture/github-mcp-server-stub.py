@@ -18,8 +18,12 @@ server does. A label is recorded as sent, as GitHub would create one it does not
 know, so a scenario's verify checks the labels it may use. `run.py` neither allows nor denies a
 writing stub's two write tools, so only a hook's allow lets a call through under `dontAsk`.
 
+With `--blind <owner/repo>`, given once per repository, `list_commits` on that repository, case
+aside, is the 404 error the server gives a token that cannot see it, so a scenario with two stubs
+has one that does not read the repository.
+
 Its tools are github-mcp-server's by name, arguments and output shape, as read from the real
-server: `get_me`; `get_label`, an error for a label the fixture does not hold; `issue_read` with the methods `get`, `get_comments`, `get_labels` and
+server: `get_me`; `list_commits`, the fixture's one commit on `main`; `get_label`, an error for a label the fixture does not hold; `issue_read` with the methods `get`, `get_comments`, `get_labels` and
 `get_parent`, where `get` gives labels by name and `get_labels` as objects, `get_parent` gives a
 null parent, since no fixture issue has one, and `get` on a pull request's number returns it as
 an issue whose `html_url` holds `/pull/`, as GitHub's issue API does; `list_issues`, whose states
@@ -46,6 +50,7 @@ import sys
 from pathlib import Path
 
 WRITES = Path(sys.argv[sys.argv.index("--writes") + 1]) if "--writes" in sys.argv else None
+BLIND = {sys.argv[i + 1].lower() for i, a in enumerate(sys.argv[:-1]) if a == "--blind"}
 
 DATA = json.loads((Path(__file__).with_name("github.json")).read_text())
 ISSUES = {i["number"]: i for i in DATA["issues"]}
@@ -60,6 +65,9 @@ SEARCH = {"query": TEXT, "owner": TEXT, "repo": TEXT, "sort": TEXT, "order": TEX
 TOOLS = {
     "get_me": ("Get details of the authenticated GitHub user.", {}, []),
     "get_label": ("Get a specific label from a repository.", {**REPO, "name": TEXT}, ["owner", "repo", "name"]),
+    "list_commits": ("Get list of commits of a branch in a GitHub repository.",
+                     {**REPO, "sha": TEXT, "path": TEXT, "author": TEXT, "since": TEXT, "until": TEXT, "page": NUMBER, "perPage": NUMBER},
+                     ["owner", "repo"]),
     "issue_read": ("Get information about a specific issue in a GitHub repository.",
                    {"method": {"type": "string", "enum": ["get", "get_comments", "get_sub_issues", "get_parent", "get_labels"]},
                     **REPO, "issue_number": NUMBER, "page": NUMBER, "perPage": NUMBER},
@@ -210,6 +218,14 @@ def call(name: str, args: dict):
         return done
     if name == "get_me":
         return {**DATA["me"], "profile_url": f"https://github.com/{DATA['me']['login']}"}
+    if name == "list_commits":
+        full = f"{args.get('owner', '')}/{args.get('repo', '')}"
+        if full.lower() in BLIND:
+            raise ValueError(f"failed to list commits: GET https://api.github.com/repos/{full}/commits?page=1&per_page=30: 404 Not Found []")
+        sha = hashlib.sha1(b"main").hexdigest()
+        return [{"sha": sha, "html_url": f"https://github.com/{full}/commit/{sha}",
+                 "commit": {"message": "Start the widgets", "author": {"name": DATA["me"]["login"], "date": "2026-01-05T10:00:00Z"}},
+                 "author": {"login": DATA["me"]["login"]}}]
     if name == "get_label":
         if args.get("name") not in LABELS:
             raise ValueError(f"failed to get label: Could not resolve to a Label with the name '{args.get('name')}'.")

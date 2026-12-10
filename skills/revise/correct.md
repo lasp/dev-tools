@@ -86,7 +86,9 @@ thread: PRRT_x                     # when there is one
    - *Prior corrections.* Every `correction-*.yaml` under the same `log/` naming the ID, shown as
      its own row, so a rule corrected one way last month is not silently corrected back.
    - *By source.* A Confluence page or Jira issue the correction cites, read through one
-     `source-reader`, with the task `page <id>` or `ticket <key>`. An item the block lists as
+     `source-reader`, with the task `page <id>` or `ticket <key>`; a server line it returns,
+     `undecided` included, is answered as `<plugin root>/skills/work/servers.md`'s "Agents" sets
+     out. An item the block lists as
      `Withheld:` is not drawn on until the person clears it; its question goes to them.
 
    When no route finds the ID or the words, say so with what was searched, and stop.

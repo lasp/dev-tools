@@ -252,9 +252,9 @@ class TrackerGithubPack(unittest.TestCase):
         self.addCleanup(patch.stop)
         self.known = run.scenarios()
 
-    def serve(self, *requests: dict, writes: "Path | None" = None) -> list[dict]:
+    def serve(self, *requests: dict, writes: "Path | None" = None, blind: str = "") -> list[dict]:
         lines = "".join(json.dumps({"jsonrpc": "2.0", **r}) + "\n" for r in requests)
-        extra = ["--writes", str(writes)] if writes else []
+        extra = (["--writes", str(writes)] if writes else []) + (["--blind", blind] if blind else [])
         out = subprocess.run([sys.executable, "-I", str(self.STUB), *extra], input=lines, capture_output=True, text=True, check=True).stdout
         return [json.loads(line) for line in out.splitlines()]
 
@@ -315,8 +315,9 @@ class TrackerGithubPack(unittest.TestCase):
     def test_the_stub_lists_github_mcp_servers_read_tools_and_no_write(self):
         (listed,) = self.serve({"id": 1, "method": "tools/list"})
         tools = {t["name"]: t["inputSchema"] for t in listed["result"]["tools"]}
-        self.assertEqual(set(tools), {"get_me", "get_label", "issue_read", "list_issues", "search_issues", "search_pull_requests",
-                                      "list_pull_requests", "pull_request_read", "search_repositories", "search_code"})
+        self.assertEqual(set(tools), {"get_me", "get_label", "list_commits", "issue_read", "list_issues", "search_issues",
+                                      "search_pull_requests", "list_pull_requests", "pull_request_read", "search_repositories",
+                                      "search_code"})
         self.assertEqual(tools["pull_request_read"]["required"], ["method", "owner", "repo", "pullNumber"])
         self.assertEqual(tools["issue_read"]["required"], ["method", "owner", "repo", "issue_number"])
         self.assertEqual(tools["search_pull_requests"]["required"], ["query"])
@@ -498,6 +499,18 @@ class TrackerGithubPack(unittest.TestCase):
             if issues:
                 self.assertTrue(found["issue key"].endswith(issues), found["issue key"])
 
+    def test_the_stub_lists_a_commit_but_on_a_repository_it_is_blind_to(self):
+        (commit,) = self.read("list_commits", perPage=1)
+        self.assertEqual(commit["author"]["login"], "sbx-person")
+        args = {"owner": "Example", "repo": "Widgets", "perPage": 1}
+        (blind,) = self.serve({"id": 1, "method": "tools/call", "params": {"name": "list_commits", "arguments": args}},
+                              blind="example/widgets")
+        self.assertTrue(blind["result"]["isError"])
+        self.assertIn("404 Not Found", blind["result"]["content"][0]["text"])
+        (other,) = self.serve({"id": 1, "method": "tools/call", "params": {"name": "list_commits", "arguments": {**args, "repo": "gizmos"}}},
+                              blind="example/widgets")
+        self.assertFalse(other["result"]["isError"])
+
     def test_the_stub_answers_onboards_searches(self):
         repos = self.read("search_repositories", query="repo:example/widgets")
         self.assertEqual([(r["full_name"], r["private"], r["default_branch"]) for r in repos["items"]], [("example/widgets", False, "main")])
@@ -604,6 +617,90 @@ class TrackerGithubPack(unittest.TestCase):
         (Path(expected["tmp"]) / "usage-report.def456").mkdir()
         (Path(expected["tmp"]) / "usage-report.def456" / "merged.json").write_text((run_dir / "merged.json").read_text())
         self.assertEqual(merged().returncode, 1, "two merged results")
+
+
+@unittest.skipIf(run is None, "sandbox/run.py needs PyYAML")
+class ServersPack(unittest.TestCase):
+    """sandbox/servers/: work with two GitHub stubs connected, so the plugin picks between them."""
+
+    PACK = ROOT / "sandbox" / "servers" / "scenarios.yaml"
+    HELPER = ROOT / "sandbox" / "servers" / "fixture" / "servers_config.py"
+    SERVERS = {"sbx-forge-one": {"command": "python3", "args": ["-I", "${SBX_FIXTURES}/github-mcp-server-stub.py"]},
+               "sbx-forge-two": {"command": "python3", "args": ["-I", "${SBX_FIXTURES}/github-mcp-server-stub.py",
+                                                                "--blind", "sbx/blind-widgets"]}}
+
+    def setUp(self):
+        patch = mock.patch.object(run, "SCENARIOS", self.PACK)
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.known = run.scenarios()
+
+    def test_every_scenario_is_well_formed_and_isolates_the_configuration(self):
+        self.assertEqual(set(self.known), {"servers-one-reads", "servers-both-read", "servers-recorded"})
+        well_formed(self, self.known, {"widgets"})
+        for s in self.known.values():
+            self.assertIn('python3 "$SBX_FIXTURES/servers_config.py" make', s["setup"], s["id"])
+            self.assertTrue(any("servers_config.py" in v for v in s["verify"]), s["id"])
+            for name in re.findall(r'"\$SBX_FIXTURES/([^"]+)"', " ".join(s["setup"] + s["verify"])):
+                self.assertTrue((self.PACK.parent / "fixture" / name).is_file(), (s["id"], name))
+        self.assertIn("git remote set-url origin https://github.com/sbx/blind-widgets.git", self.known["servers-one-reads"]["setup"])
+        self.assertTrue(any(" seed sbx-forge-two" in c for c in self.known["servers-recorded"]["setup"]))
+
+    def test_the_documented_servers_are_two_github_stubs_given_the_read_rules(self):
+        text = self.PACK.read_text()
+        for name, server in self.SERVERS.items():
+            self.assertIn(f'"{name}": {{"command": "python3", "args": ["-I", "${{SBX_FIXTURES}}/github-mcp-server-stub.py"', text)
+            self.assertEqual(run.server_kind(server), "github")
+        self.assertIn('"--blind", "sbx/blind-widgets"', text)
+        sandbox = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, sandbox)
+        (sandbox / "mcp.json").write_text(json.dumps({"mcpServers": self.SERVERS}))
+        run.write_settings(sandbox, ROOT)
+        allow = json.loads((sandbox / "settings.json").read_text())["permissions"]["allow"]
+        for name in self.SERVERS:
+            self.assertLessEqual({f"mcp__{name}__list_commits", f"mcp__{name}__issue_read"}, set(allow))
+
+    def test_the_fixture_links_the_tracker_packs_files(self):
+        for name in ("github-mcp-server-stub.py", "github.json", "standard-profile.yaml"):
+            linked = self.PACK.parent / "fixture" / name
+            self.assertEqual(linked.resolve(), (ROOT / "sandbox" / "tracker-github" / "fixture" / name).resolve(), name)
+
+    def test_the_helper_isolates_seeds_and_checks_the_store(self):
+        clone, xdg = Path(tempfile.mkdtemp()), Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, clone)
+        self.addCleanup(shutil.rmtree, xdg)
+        subprocess.run(["git", "init", "-q", str(clone)], check=True)
+        subprocess.run(["git", "-C", str(clone), "remote", "add", "origin", "https://github.com/Example/Widgets.git"], check=True)
+
+        def helper(*args):
+            return subprocess.run([sys.executable, str(self.HELPER), *args], cwd=clone, capture_output=True, text=True,
+                                  env={**os.environ, "XDG_CONFIG_HOME": str(xdg)}).returncode
+
+        self.assertEqual(helper("make"), 0)
+        config = (clone / ".sbx-env").read_text()
+        self.assertIn("CLAUDE_CONFIG_DIR=", config)
+        self.assertEqual(json.loads((clone / ".git" / "sbx-claude-config" / ".claude.json").read_text()), {})
+        self.assertEqual((helper("unrecorded"), helper("recorded", "sbx-forge-two")), (0, 1))
+        self.assertEqual(helper("seed", "sbx-forge-two"), 0)
+        store = json.loads((xdg / "lasp-dev" / "servers.json").read_text())
+        self.assertEqual(store, {"github.com/example/widgets": {"forge": "sbx-forge-two", "tracker": "sbx-forge-two"}})
+        self.assertEqual((helper("recorded", "sbx-forge-two"), helper("recorded", "sbx-forge-one"), helper("unrecorded")), (0, 1, 1))
+        self.assertEqual(helper("bogus"), 2)
+
+    def test_the_store_key_the_helper_seeds_is_the_one_servers_py_reads(self):
+        spec = importlib.util.spec_from_file_location("servers_script", ROOT / "scripts" / "servers.py")
+        servers = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(servers)
+        self.assertEqual(servers.normalize_remote("https://github.com/Example/Widgets.git"), "github.com/example/widgets")
+
+    def test_the_pack_plants_no_credentials(self):
+        spec = importlib.util.spec_from_file_location("secret_scan_tests", ROOT / "tests" / "test_secret_scan.py")
+        scan = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(scan)
+        pack = "sandbox/servers/"
+        files = [str(p.relative_to(ROOT)) for p in (ROOT / pack).rglob("*") if p.is_file()]
+        self.assertTrue(files)
+        self.assertEqual(scan.planted(files), {})
 
 
 class UsageFixture(unittest.TestCase):
@@ -955,7 +1052,8 @@ class Sandbox(unittest.TestCase):
         domains = box["network"]["allowedDomains"]
         self.assertEqual(domains[:2], ["github.com", "naif.jpl.nasa.gov"])
         self.assertFalse([d for d in domains if "*" in d or "anthropic" in d])
-        self.assertEqual(box["filesystem"]["allowWrite"], ["/tmp", "/private/tmp"])
+        self.assertEqual(box["filesystem"]["allowWrite"],
+                         ["/tmp", "/private/tmp", *(f"/{s}/config" for s in run.spellings(self.sandbox))])
 
     def test_settings_keep_credentials_and_the_settings_files_from_sandboxed_commands(self):
         servers = {"github-example": {**GITHUB_SERVER, "headers": {"Authorization": "Bearer ${GITHUB_MCP_PAT_EXAMPLE}"}},
@@ -1751,6 +1849,7 @@ class Reuse(unittest.TestCase):
             run.run_once(self.sandbox, scenario, self.plugin, self.sandbox / "runs" / "x", {})
         self.assertEqual(stop.call_args.args[0], "true")
         self.assertEqual(stop.call_args.kwargs["env"]["SBX_FIXTURES"], str(self.sandbox / "pack" / "fixture"))
+        self.assertEqual(stop.call_args.kwargs["env"]["XDG_CONFIG_HOME"], str(self.sandbox / "config"))
 
     def test_a_packs_session_reads_the_packs_fixtures_for_its_mcp_json(self):
         pack = self.sandbox / "pack" / "scenarios.yaml"
@@ -1761,6 +1860,7 @@ class Reuse(unittest.TestCase):
             run.run_once(self.sandbox, scenario, self.plugin, self.sandbox / "runs" / "x", {})
         self.assertEqual(Path(stop.call_args.args[0][0]).name, "sbx-claude")
         self.assertEqual(stop.call_args.kwargs["env"]["SBX_FIXTURES"], str(self.sandbox / "pack" / "fixture"))
+        self.assertEqual(stop.call_args.kwargs["env"]["XDG_CONFIG_HOME"], str(self.sandbox / "config"))
 
     def test_list_reads_the_scenario_file_given_and_refuses_a_missing_one(self):
         pack = self.sandbox / "pack.yaml"
@@ -1918,6 +2018,13 @@ class Reuse(unittest.TestCase):
 
         summaries, _, _ = self.run_variant(reuse=False, repeat=2, once=moves_main)
         self.assertNotEqual(summaries[0]["key"], summaries[1]["key"])
+
+    def test_a_reset_removes_the_server_store_a_run_left(self):
+        run.store(self.sandbox).parent.mkdir(parents=True)
+        run.store(self.sandbox).write_text("{}")
+        run.reset(self.sandbox)
+        self.assertFalse(run.store(self.sandbox).exists())
+        run.reset(self.sandbox)
 
     def test_a_reset_points_origin_back_at_the_url_the_sandbox_was_built_with(self):
         repo = self.sandbox / "repos" / "gizmos"

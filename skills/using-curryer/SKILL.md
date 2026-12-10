@@ -7,7 +7,7 @@ description: >
 user-invocable: false
 metadata:
   author: lasp-dev
-  version: 1.0.6
+  version: 1.0.7
 ---
 
 ## The constellation

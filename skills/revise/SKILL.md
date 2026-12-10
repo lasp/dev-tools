@@ -14,7 +14,7 @@ argument-hint: "[prepare [measures] [Confluence page or Jira epic to add] | capt
 disable-model-invocation: true
 metadata:
   author: lasp-dev
-  version: 2.27.0
+  version: 2.27.1
 ---
 
 # Revise the standard

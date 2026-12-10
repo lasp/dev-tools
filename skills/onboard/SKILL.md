@@ -15,7 +15,7 @@ description: >
 argument-hint: "[rules [Confluence page or Jira epic to add]]"
 metadata:
   author: lasp-dev
-  version: 0.7.0
+  version: 0.7.1
 ---
 
 # Onboard
@@ -156,7 +156,9 @@ its message and stop: nothing else here works without it.
 ## 2. Read the servers, when connected
 
 Only reads, and only names, counts and categories: never a ticket's description or comments,
-never a page's body. Find each server's tools with `ToolSearch`; a server that is not connected,
+never a page's body. Pick each role's server as
+`${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md`'s "Picking the server" sets out, and find its
+tools with `ToolSearch`; a server that is not connected,
 or a call that fails, is a line in step 3's "could not detect" group, and the rest goes on. Say
 so once per server, at the first step that needs it, as
 `${CLAUDE_PLUGIN_ROOT}/skills/work/servers.md` sets out, naming what is lost: for GitHub, step 1's

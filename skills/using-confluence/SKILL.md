@@ -8,7 +8,7 @@ description: >
 user-invocable: false
 metadata:
   author: lasp-dev
-  version: 1.5.0
+  version: 1.6.0
 ---
 
 ## The wiki
@@ -26,7 +26,11 @@ one, with what the person pastes; any other exit 1 is a refusal: show its messag
 same. With no file read, find the spaces the person names by search and ask once for what search
 does not give.
 
-Reach Confluence through the Atlassian MCP server, resolved with `ToolSearch` on `confluence`. The
+Reach Confluence through the Atlassian MCP server for role `wiki`, picked as
+`${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md`'s "Picking the server" sets out, with the host
+of the Confluence URL in `wiki.md` as `--host`. A caller's `Confluence server: <name>` line names it
+instead. Every `ToolSearch` for a Confluence tool, and every call, keeps to that server's tools, and
+an agent spawned to read Confluence is told `Confluence server: <name>` once it is picked. The
 server may run read-write; the skills read it, and write only as "Writing to Confluence" below
 sets out. A server that is not connected, or a call that fails, is said as
 `${CLAUDE_PLUGIN_ROOT}/skills/work/servers.md` sets out, naming the page or search lost; the step

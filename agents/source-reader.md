@@ -31,9 +31,11 @@ A GitHub tracker is one where `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/profile.py
 Resolve the Atlassian tools with `ToolSearch` on `jira` and `confluence`, and the GitHub tools
 by what they do (`pull request read`, `search issues`), whatever the servers are named, or `gh`
 for GitHub when the caller passes that the person has said so in this session, under the same
-read-only rule. Use the GitHub server the caller names (`GitHub: <name>`, or `gh`); with none
-named, pick it as
-`${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md` sets out, reading that file. A server that
+read-only rule. Use the servers the caller names, `GitHub: <name>` or `gh`, `Jira server: <name>`
+and `Confluence server: <name>`, and only their tools; with none named for a role, pick it as
+`${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md`'s "Picking the server" sets out, reading that
+file, and where several servers read it, return `<role>: undecided: <a>, <b>` as
+`${CLAUDE_PLUGIN_ROOT}/skills/work/servers.md`'s "Agents" sets out, and nothing else. A server that
 cannot be resolved or reached stops only the reads that need it. Where the list below says to
 return the failure, return one line, as `${CLAUDE_PLUGIN_ROOT}/skills/work/servers.md`'s "Agents"
 sets out, `<server>: not connected` or `<server>: failed: <error, verbatim>`, followed by what
