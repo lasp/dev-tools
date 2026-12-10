@@ -37,7 +37,12 @@ nothing is removed.
 It runs from anywhere in the repository; the paths are the top level's.
 
 Exits 1 naming the cause when git fails, the profile is refused, or a Python module, its `__all__`
-or a YAML file on either side cannot be read. Stdlib only.
+or a YAML file on either side cannot be read. It also exits 1, naming the files, when the change
+deletes, modifies or renames a source file outside the tests in a language it does not parse, one
+whose suffix `UNPARSED` lists, a `.pyi` stub included, since what such a file removes is unknown.
+A test is a file under a `tests`, `test` or `__tests__` directory, one named `test_*` or
+`conftest.py`, or one named `*.test.*` or `*.spec.*`. A file of any other type is skipped. Stdlib
+only.
 """
 
 from __future__ import annotations
@@ -52,6 +57,11 @@ from pathlib import Path, PurePosixPath
 
 ROOT = Path(__file__).resolve().parents[1]
 ENUM_BASES = re.compile(r"(Enum|Flag)$")
+UNPARSED = frozenset({
+    ".c", ".h", ".cc", ".cpp", ".cxx", ".hh", ".hpp", ".hxx", ".pyx", ".pxd", ".f", ".for", ".f90", ".f95",
+    ".f03", ".f08", ".pro", ".m", ".jl", ".r", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".rs", ".go",
+    ".java", ".kt", ".cs", ".swift", ".rb", ".cu", ".cuh", ".pyi",
+})
 
 
 def load(name: str):
@@ -74,7 +84,12 @@ def git(*args: str) -> str:
 
 def is_test(path: str) -> bool:
     parts = PurePosixPath(path).parts
-    return any(p in ("tests", "test") for p in parts[:-1]) or parts[-1].startswith("test_") or parts[-1] == "conftest.py"
+    return (
+        any(p in ("tests", "test", "__tests__") for p in parts[:-1])
+        or parts[-1].startswith("test_")
+        or parts[-1] == "conftest.py"
+        or any(m in parts[-1].split(".")[1:-1] for m in ("test", "spec"))
+    )
 
 
 def public(name: str) -> bool:
@@ -258,6 +273,7 @@ def removed(base: str, globs: list[str], identifiers: frozenset[str], head: str 
     top = Path(git("rev-parse", "--show-toplevel").strip())
     patterns = [floor.glob_regex(g) for g in globs]
     out: list[tuple[str, str, str, str]] = []
+    unparsed: list[str] = []
     # depth_floor's flags, with renames detected, and -z so a path comes back unquoted.
     diff = [f for f in floor.DIFF if f != "--no-renames"]
     fields = git(*diff, "-M", "--name-status", "-z", mb, *([head] if head else [])).split("\0")[:-1]
@@ -272,6 +288,8 @@ def removed(base: str, globs: list[str], identifiers: frozenset[str], head: str 
         elif old.endswith((".yml", ".yaml")) and any(p.match(old) for p in patterns):
             kind = "yaml"
         else:
+            if PurePosixPath(old).suffix.lower() in UNPARSED and not is_test(old):
+                unparsed.append(old)
             continue
         before = git("show", f"{mb}:{old}")
         if status[0] == "D":
@@ -291,6 +309,8 @@ def removed(base: str, globs: list[str], identifiers: frozenset[str], head: str 
             dropped = {n for k, n in gone if k == "variable"}
             gone = {(k, n, "") for k, n in gone if not (k == "attribute" and n.split(".")[0] in dropped)}
         out += [(k, n, old, v) for k, n, v in gone]
+    if unparsed:
+        raise SurfaceError(f"surface not read for {', '.join(sorted(unparsed))}: a language this script does not parse")
     return sorted(set(out), key=lambda t: (t[2], t[0], t[1], t[3]))
 
 

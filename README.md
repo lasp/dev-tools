@@ -284,8 +284,12 @@ can be started in its place when a skill names it, so give the personal one anot
 
 Each skill asks before it posts, pushes, opens a pull request, files or changes a GitHub issue, or writes to Jira or Confluence. The plugin's
 `hooks/atlassian-gate.sh`, whatever the server is named and whether or not it runs read-only,
+sees every tool whose name mentions Jira or Confluence, mcp-atlassian's `jira_` and `confluence_`
+tools and the Atlassian Rovo server's `createJiraIssue` alike, and Rovo's `executeWrite` and
+`executeDestructive`; a read is told by its name's verb, and the hook's header lists the verbs. It
 allows a Jira or Confluence write only when your session makes it and `.review/jira-approval.json`
-lists that tool on that ticket or page, so a plan's writes do not prompt one by one. The plugin's
+lists that tool on that ticket or page, so a plan's writes do not prompt one by one; only
+mcp-atlassian's tools can be allowed this way, so a Rovo write always asks. The plugin's
 `hooks/approval.sh` writes that record from your answer: the skill writes the plan's items to
 `.review/jira-plan.json` with `scripts/approval.py plan`, which checks them, as it shows the plan, and your **Write all <n>**, or **Publish <n> to
 <page>** for a Confluence page, picked in the widget or typed as your whole reply, records them,
@@ -939,7 +943,7 @@ CI (`.github/workflows/checks.yml`) runs, on every pull request:
 - `bash tests/test_build_record.sh`: `hooks/build-record.sh`.
 - `bash tests/test_where.sh`: `hooks/where.sh`, the start-of-session line.
 - `bash tests/test_standard_file.sh`: `scripts/standard_file.sh`, `scripts/standard.sh`, which it fetches through, and `hooks/rules.sh`, the rules loaded at session start.
-- `bash tests/test_atlassian_gate.sh`: `hooks/atlassian-gate.sh`, against every tool of mcp-atlassian 0.23.1.
+- `bash tests/test_atlassian_gate.sh`: `hooks/atlassian-gate.sh`, against every tool of mcp-atlassian 0.23.1 and every Jira and Confluence tool of the Atlassian Rovo server.
 - `bash tests/test_issue_gate.sh`: `hooks/issue-gate.sh`, against github-mcp-server's `issue_write` and `add_issue_comment`.
 - `uv run python scripts/check_static.py`: what the skills and agents name exists, each has its
   Copilot link and each skill its row in "What is included", and no
