@@ -30,14 +30,13 @@ sets out, at the first step that needs the role.
    `max_results` 20: `list_commits` for the forge and a GitHub tracker, `jira_search` for Jira,
    `confluence_get_page_children` for the wiki. Each tool's `mcp__<server>__` prefix names a
    server; a broader search can return one server's tools and hide another's.
-2. **Ask the script.** In the repository's checkout, run
-   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/servers.py" <forge|tracker|wiki> --found <server>...`,
-   adding `--host <host>` for the tracker or wiki: the host of the browse URL in `tracker.md`, of
-   the Confluence URL in `wiki.md`, or the `origin` remote's host for a GitHub tracker; with no
-   standard, leave it out. From the answer stored for this repository and the person's MCP
-   configuration, it prints `use <server>`, `probe <server>...` or `none`. An exit 1 is a refusal:
-   show its message and stop the step. Where `ToolSearch` is not available, as in Copilot, every
-   server offering the role's tools is a candidate to probe.
+2. **Ask the script, before any probe or question.** In the repository's checkout, run
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/servers.py" <forge|tracker|wiki> --found <server>...`
+   with `--host` or `--repo` where the note after these steps says, and do only what it prints:
+   `use <server>`, `probe <server>...` or `none`. It reads the answer
+   recorded for this repository first, so a server it says to use is used even when several are
+   found; probe or ask only after it prints `probe`. An exit 1 is a refusal: show its message and
+   stop the step.
 3. **`use`**: use that server, and say nothing about it.
 4. **`probe`**: read once with each candidate: `list_commits` on the repository, `perPage` 1, for
    the forge, or on the tracker's repository (`issue_tracker.location`, or this one) for a GitHub
@@ -54,12 +53,19 @@ sets out, at the first step that needs the role.
 5. **`none`**: "Not connected" in `servers.md` when nothing was found, and "No server serves it"
    when the configuration places every server found at another host.
 
+For the tracker or wiki, add `--host <host>`: the host of the browse URL in `tracker.md`, of the
+Confluence URL in `wiki.md`, or the `origin` remote's host for a GitHub tracker; with no standard,
+leave it out. A skill reading a repository other than the checkout, such as the plugin's or the
+standard's, adds `--repo <host>/<owner>/<repo>` for the forge, and probes and records with it too.
+Where `ToolSearch` is not available, as in Copilot, every server offering the role's tools is a
+candidate to probe.
+
 A recorded answer holds for every clone of the repository and every later session, and is used
 while the server is still found; an answer the configuration settles is not recorded, so it
 follows the configuration. With no `origin` remote, as outside a repository, the tracker and wiki
 are picked the same way and nothing is recorded, so a question is asked again each session; the
-forge needs the remote. To undo a recorded answer, delete the repository's entry for the role from
-`${XDG_CONFIG_HOME:-~/.config}/lasp-dev/servers.json`. A 404 or 403 from the server picked, on a
+forge needs the remote, or `--repo`. To undo a recorded answer, delete the repository's entry
+for the role from `${XDG_CONFIG_HOME:-~/.config}/lasp-dev/servers.json`. A 404 or 403 from the server picked, on a
 repository that exists, is reported with the servers' names, never retried on another server by
 guess.
 

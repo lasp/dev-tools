@@ -89,7 +89,8 @@ An agent that finds several servers reading the role, with no `GitHub:`, `Jira s
 `Confluence server:` line from its caller naming one, returns one line, `<role>: undecided: <a>,
 <b>`, `<role>` being `forge`, `tracker` or `wiki`, and ends. The caller asks the person once which
 serves this repository, records the answer with `python3 "<plugin root>/scripts/servers.py" <role>
---record <server>`, and spawns the agent again with the line naming it.
+--record <server>`, adding `--repo <host>/<owner>/<repo>` when the agent read a repository other
+than this one, and spawns the agent again with the line naming it.
 
 ## Once per run
 

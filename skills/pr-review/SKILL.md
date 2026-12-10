@@ -8,7 +8,7 @@ description: >
 argument-hint: "[PR number or URL] [focus area]"
 metadata:
   author: lasp-dev
-  version: 6.14.1
+  version: 6.14.2
 ---
 
 Every question, and every file it writes, follows `${CLAUDE_PLUGIN_ROOT}/skills/work/decision-points.md`. The plugin root is `${CLAUDE_PLUGIN_ROOT}`: a path written `<plugin root>/…` in a file this skill reads starts there.
@@ -53,8 +53,9 @@ stands. See "Writes".
 
 ## GitHub Access
 
-Reach GitHub as `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md` sets out, and pass the
-server to every agent this skill runs. A server that is not connected or fails is said as
+Reach GitHub as `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md` sets out, on the server its
+"Picking the server" picks for role `forge` before the first call, and pass that server to every
+agent this skill runs. A server that is not connected or fails is said as
 `${CLAUDE_PLUGIN_ROOT}/skills/work/servers.md` sets out: the pull request's diff and threads are
 what is lost, and the review stops until the person chooses `gh`. On `gh`, step 1.3 reads the earlier reviews as
 "Re-reviews" says, and a review with earlier findings is presented but not posted.

@@ -1719,6 +1719,17 @@ class RunLock(unittest.TestCase):
         self.assertEqual(stop.exception.code, 2)
         self.assertFalse((self.sandbox / run.LOCK).exists())
 
+    def test_main_refuses_a_sandbox_inside_a_claude_directory(self):
+        sandbox = self.sandbox / ".claude" / "sbx"
+        sandbox.mkdir(parents=True)
+        (sandbox / "pins").write_text("")
+        said = io.StringIO()
+        with contextlib.redirect_stderr(said), self.assertRaises(SystemExit) as stop:
+            run.main(["quickstart", "--sandbox", str(sandbox)])
+        self.assertEqual(stop.exception.code, 2)
+        self.assertIn("inside a .claude directory", said.getvalue())
+        self.assertFalse((sandbox / run.LOCK).exists())
+
 
 def git(repo: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, text=True).stdout.strip()

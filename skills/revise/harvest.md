@@ -10,7 +10,8 @@ decisions files the lint reads. Each section is cited by its heading.
 Run `pr-reader` in `harvest` mode, given this repository and the first day the caller names; a
 server line it returns, `forge: undecided` included, is answered as
 `<plugin root>/skills/work/servers.md`'s "Agents" sets out. It writes each merged pull request's dump to `.review/harvest/threads/pr-NNNN/` and its record to
-`.review/harvest/records/pr-NNNN.yaml`. Given another repository, it writes the same directories,
+`.review/harvest/records/pr-NNNN.yaml`. Given another repository, with a `GitHub:` line naming the server "Picking the server" picks for it with
+`--repo`, it writes the same directories,
 emptied first, so the caller copies those records away before the next harvest and harvests this
 repository last; "Analysts" and "The bar" read this repository's records alone, since they read its code;
 "Guidance" runs on each covered repository's comment lists, before the next harvest empties its

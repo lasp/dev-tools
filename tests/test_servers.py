@@ -197,6 +197,39 @@ class Resolve(unittest.TestCase):
         self.assertIn("no origin remote", self.refused("wiki", "--record", "p"))
         self.assertFalse(self.store.exists())
 
+    def test_a_named_repository_is_resolved_and_recorded_without_origin(self):
+        self.remote(None)
+        self.servers({"a": COPILOT, "b": COPILOT, "ghe": {"type": "http", "url": "https://copilot-api.corp.ghe.com/mcp/"}})
+        self.assertEqual(self.resolved("forge", "--found", "a", "b", "ghe", "--repo", "github.com/Other/Tool"),
+                         "probe a b")
+        self.assertEqual(self.resolved("forge", "--record", "b", "--repo", "github.com/Other/Tool.git"),
+                         "recorded forge: b")
+        self.assertEqual(json.loads(self.store.read_text()), {"github.com/other/tool": {"forge": "b"}})
+        self.assertEqual(self.resolved("forge", "--found", "a", "b", "--repo", "github.com/other/tool"), "use b")
+        self.assertEqual(self.resolved("forge", "--found", "a", "ghe", "--repo", "corp.ghe.com/team/tool"), "use ghe")
+
+    def test_a_named_repository_is_keyed_on_itself_not_origin(self):
+        self.servers({"a": COPILOT, "b": COPILOT})
+        self.resolved("forge", "--record", "a")
+        self.assertEqual(self.resolved("forge", "--found", "a", "b", "--repo", "github.com/other/tool"), "probe a b")
+        self.resolved("forge", "--record", "b", "--repo", "github.com/other/tool")
+        self.assertEqual(self.resolved("forge", "--found", "a", "b"), "use a")
+        self.assertEqual(json.loads(self.store.read_text()),
+                         {"github.com/org/repo": {"forge": "a"}, "github.com/other/tool": {"forge": "b"}})
+
+    def test_a_named_repository_is_refused_off_the_forge_or_out_of_form(self):
+        for role in ("tracker", "wiki"):
+            with self.subTest(role=role):
+                self.assertIn("--repo is for the forge", self.refused(role, "--found", "a", "--repo", "github.com/o/r"))
+                self.assertIn("--repo is for the forge", self.refused(role, "--record", "a", "--repo", "github.com/o/r"))
+        for value in ("o/r", "github.com/o/r/x", "https://github.com/o/r", "git@github.com:o/r", "github.com//r", ""):
+            with self.subTest(value=value):
+                self.assertIn("is not <host>/<owner>/<repo>", self.refused("forge", "--found", "a", "--repo", value))
+                self.assertIn("is not <host>/<owner>/<repo>", self.refused("forge", "--record", "a", "--repo", value))
+        self.assertIn("usage", self.refused("forge", "--found", "a", "--repo"))
+        self.assertIn("usage", self.refused("forge", "--repo", "github.com/o/r"))
+        self.assertFalse(self.store.exists())
+
     def test_a_store_not_of_its_form_is_refused(self):
         self.store.parent.mkdir(parents=True)
         for text in ("{", "[]", '{"github.com/org/repo": {"forge": 1}}', '{"github.com/org/repo": {"ci": "x"}}'):

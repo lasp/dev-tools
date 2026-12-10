@@ -69,8 +69,9 @@ standard it names is the part before the mark. Only those lines say so: a `stand
 with no pointer, is an earlier onboarding's unfinished write, not a standard; ask the question
 below, and step 5 writes the pointer.
 
-Otherwise, with GitHub connected and the servers not skipped, first look for the project's
-standard: one `search_code` for `path:standards/profiles org:<owner>`. A repository with hits there
+Otherwise, with GitHub connected and the servers not skipped, pick the forge's server as
+`${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md`'s "Picking the server" sets out, and first
+look for the project's standard on it: one `search_code` for `path:standards/profiles org:<owner>`. A repository with hits there
 keeps a standard for several repositories, and one holding `standards/profiles/<this repo>.yaml`
 already covers this one. Then ask, before anything else:
 
@@ -449,7 +450,8 @@ through "Other".
   an empty repository on GitHub becomes its default branch, unreviewed. Say that a maintainer first
   creates its default branch, as with a README made on GitHub, and recommend **Commit only** until
   then, pushing the branch and opening the pull request as
-  `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md` sets out, its description saying what each
+  `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md` sets out, its server picked by "Picking the server" with
+  `--repo` for the standard's repository, its description saying what each
   changed key does and why, and ending with the attribution line and AI assistance level that
   `${CLAUDE_PLUGIN_ROOT}/skills/pr-create/SKILL.md`'s "The AI Assistance Level" sets; **Commit only**, naming the
   clone's path and branch; **Stop**, the clone's path named; or **Let's discuss**. Whichever, the clone and the

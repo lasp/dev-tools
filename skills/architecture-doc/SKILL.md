@@ -68,7 +68,8 @@ their yes to `source-reader` as a `Cleared:` line.
   a person does with it; list every interface, not ten", and as claims the person's description
   and any page's statements about that repository. A repository not on disk is named as unread.
 - **A branch or pull request about to merge**, when the person names one: checked out as above,
-  and its description and changed files through GitHub, as `using-github` says, given to the
+  and its description and changed files through GitHub, on the server `using-github`'s "Picking
+  the server" picks for role `forge`, given to the
   investigator with the claims.
 - **A page the person gives as the source or to write over**, in this session:
   `confluence_get_page` with Markdown, and once more with `convert_to_markdown: false` to list

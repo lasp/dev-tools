@@ -844,6 +844,9 @@ def main(argv: list[str] | None = None) -> int:
     sandbox = (args.sandbox or find_sandbox(Path.cwd())).resolve()
     if not (sandbox / "pins").is_file():
         p.error(f"--sandbox {sandbox}: not a sandbox, no pins file; sandbox.sh builds one")
+    if ".claude" in sandbox.parts:
+        p.error(f"--sandbox {sandbox}: inside a .claude directory, where Claude Code asks before some shell writes, "
+                "so a dontAsk session is refused them; build the sandbox elsewhere, such as ~/sbx/<name>")
     plugin = args.variant.resolve() if args.variant else sandbox / "repos" / "dev-tools"
     variant = plugin.name if args.variant else BASELINE
     if args.variant and (variant == BASELINE or not (plugin / ".claude-plugin" / "plugin.json").is_file()):

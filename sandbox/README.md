@@ -139,7 +139,9 @@ and its commit is part of a run's key.
 Needs: a Claude Code login; on Linux, `bubblewrap` and `socat` for Claude Code's sandbox (macOS
 needs nothing); PyYAML for `run.py`; and, for a pack that reads a server, that server in your user
 configuration, copied in with `--mcp-from-user`. The generic pack reads none: write
-`{"mcpServers": {}}` to `<sandbox>/mcp.json`.
+`{"mcpServers": {}}` to `<sandbox>/mcp.json`. Build the sandbox outside any `.claude` directory:
+inside one, Claude Code asks before some shell writes, such as `where.sh --fields > .review/x;
+echo "exit=$?"`, so a `dontAsk` session is refused them, and `run.py` refuses such a sandbox.
 
 ```bash
 sandbox/fixture/make_widgets.sh ~/sbx/widgets

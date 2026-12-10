@@ -21,7 +21,8 @@ Write the path it prints in full wherever `<run>` stands below.
 
 The plugin's repository is the `homepage` in `<plugin root>/.claude-plugin/plugin.json`,
 `https://github.com/<owner>/<repo>`. Resolve the GitHub read tools as
-`<plugin root>/skills/using-github/SKILL.md` says; collecting writes nothing to GitHub, so no
+`<plugin root>/skills/using-github/SKILL.md` says, picking the forge server as its "Picking the
+server" sets out, with `--repo github.com/<owner>/<repo>`; collecting writes nothing to GitHub, so no
 write tool is resolved.
 
 `list_issues` on `<owner>/<repo>` with `orderBy: CREATED_AT`, `direction: DESC`, `fields:

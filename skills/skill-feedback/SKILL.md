@@ -10,7 +10,7 @@ description: >
 argument-hint: "[skill: what you did not like | .review/revision/feedback/<draft>.md]"
 metadata:
   author: lasp-dev
-  version: 1.1.1
+  version: 1.1.2
 ---
 
 # Feedback
@@ -167,7 +167,9 @@ request prose, so it carries no AI assistance level (`${CLAUDE_PLUGIN_ROOT}/skil
 "AI assistance level").
 
 Before showing it, when the repository is known, look for a likely duplicate among the open
-issues' titles, as step 5 reaches GitHub, one page of ten: `search_issues` with the query
+issues' titles, as step 5 reaches GitHub, its server first picked as
+`${CLAUDE_SKILL_DIR}/../using-github/SKILL.md`'s "Picking the server" sets out, role `forge` with
+`--repo github.com/<owner>/<repo>`, the plugin's repository; one page of ten: `search_issues` with the query
 `repo:<owner>/<repo> label:skill-feedback is:open in:title "<skill>:"`, or `gh issue list --repo
 <owner>/<repo> --label skill-feedback --state open --search '"<skill>:" in:title' --json
 number,title --limit 10`. Read the titles only. One that names the same complaint is a likely

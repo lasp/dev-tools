@@ -6,7 +6,7 @@ description: >
   "write a PR description".
 metadata:
   author: llm-tooling
-  version: 3.9.0
+  version: 3.9.1
 ---
 
 # Open a Pull Request
@@ -29,7 +29,7 @@ Take these from the person's request when present; otherwise use the default:
 
 ## GitHub Access
 
-GitHub is needed at two steps: the check for an open pull request (Branch and Changeset, 4) and the opening (Confirm, Then Open). Reach it there as `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md` sets out; `gh` carries both once the person has chosen it. Everything between is written without it. A server that is not connected or fails is said as `${CLAUDE_PLUGIN_ROOT}/skills/work/servers.md` sets out. At the check, what is lost is knowing whether a pull request is already open: say so and go on drafting; the check runs again before the opening. At the opening, the pull request itself is lost: stop with that message and print the full description in a code block, so the work is kept.
+GitHub is needed at two steps: the check for an open pull request (Branch and Changeset, 4) and the opening (Confirm, Then Open). Reach it there as `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md` sets out, on the server its "Picking the server" picks for role `forge` before the first call; `gh` carries both once the person has chosen it. Everything between is written without it. A server that is not connected or fails is said as `${CLAUDE_PLUGIN_ROOT}/skills/work/servers.md` sets out. At the check, what is lost is knowing whether a pull request is already open: say so and go on drafting; the check runs again before the opening. At the opening, the pull request itself is lost: stop with that message and print the full description in a code block, so the work is kept.
 
 ## Branch and Changeset
 

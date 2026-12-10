@@ -53,6 +53,11 @@ none of these, or `Branch:` lines naming only other branches, ask which ticket, 
 `ticket-draft` drafted that is not filed yet. Go on to step 2 with no ticket, where `where.sh`
 gives it as `slug=`.
 
+Before the first GitHub call, here or in step 2, pick its server as
+`${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md`'s "Picking the server" sets out, role
+`tracker` for the issue reads and `forge` for the pull request reads and `get_me`; every call, and
+every agent's `GitHub:` line, keeps to the server picked.
+
 **A GitHub tracker.** Where `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/profile.py" --defaults --field
 issue_tracker.kind` prints `github`, a ticket is a GitHub issue at `issue_tracker.location`
 (`--field issue_tracker.location`, `none` meaning this repository's own issues), and its key is

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Which MCP server serves a role, the forge, the tracker or the wiki, for the current repository.
+"""Which MCP server serves a role, the forge, the tracker or the wiki, for a repository.
 
-    servers.py <forge|tracker|wiki> --found <name>... [--host <host>]
-    servers.py <forge|tracker|wiki> --record <name>
+    servers.py forge --found <name>... [--repo <host>/<owner>/<repo>]
+    servers.py <tracker|wiki> --found <name>... [--host <host>]
+    servers.py <forge|tracker|wiki> --record <name> [--repo <host>/<owner>/<repo>]
 
 `--found` names the servers whose tools for the role a skill found; `--host` is the tracker's or
 wiki's host, from the standard's `tracker.md` or `wiki.md`, or the remote's host for a GitHub
-tracker. The forge's host is always the `origin` remote's. Prints one line:
+tracker. The repository is the current checkout's `origin` remote, or `--repo` for the forge on a
+repository other than the checkout, such as the plugin's or the standard's; the forge's host is the
+repository's. Prints one line:
 
     use <name>              the stored answer, when it is still among the found servers and the
                             configuration does not place it at another host; else the one found
@@ -18,14 +21,15 @@ tracker. The forge's host is always the `origin` remote's. Prints one line:
                             another host
 
 `--record` stores the answer a probe or the person settled for this repository and role. The store
-is `${XDG_CONFIG_HOME:-~/.config}/lasp-dev/servers.json`, keyed by the normalized `origin` remote;
+is `${XDG_CONFIG_HOME:-~/.config}/lasp-dev/servers.json`, keyed by the repository, normalized
+(`--repo` as `normalize_remote` normalizes a remote, the `origin` remote otherwise);
 docs/contracts.md, "The server store", owns its form. An answer the configuration settles is not
-stored. With no `origin` remote, the tracker and wiki resolve without the store and nothing is
-stored.
+stored. With `--repo`, no `origin` remote is read or needed. With no `origin` remote and no
+`--repo`, the tracker and wiki resolve without the store and nothing is stored.
 
-Exits 1, naming the cause: an unknown role or argument; `--host` for the forge; the forge or
-`--record` with no `origin` remote; a remote that is not `<host>/<owner>/<repo>`; a store that
-cannot be read or is not of its form.
+Exits 1, naming the cause: an unknown role or argument; `--host` for the forge; `--repo` for the
+tracker or the wiki; the forge or `--record` with no `origin` remote and no `--repo`; a remote or a
+`--repo` that is not `<host>/<owner>/<repo>`; a store that cannot be read or is not of its form.
 """
 import json
 import os
@@ -75,6 +79,18 @@ def origin(project):
     if run.returncode != 0:
         return None
     return run.stdout.strip() or None
+
+
+def repository_key(repo, project):
+    """The store key: `repo`, a `<host>/<owner>/<repo>`, normalized as `normalize_remote` normalizes a
+    remote, when given; else the `origin` remote's at `project`, None when it has none. Raises
+    Refused for a `repo` of any other form, a URL included."""
+    if repo is not None:
+        if not re.fullmatch(r"[^/:@\s]+/[^/\s]+/[^/\s]+", repo):
+            raise Refused(f"--repo {repo!r} is not <host>/<owner>/<repo>")
+        return normalize_remote("https://" + repo)
+    remote = origin(project)
+    return normalize_remote(remote) if remote else None
 
 
 def store_path():
@@ -161,16 +177,15 @@ def server_hosts(server, role):
     return hosts
 
 
-def resolve(role, found, host, project):
+def resolve(role, found, host, project, repo=None):
     """`("use", [name])`, `("probe", names)` or `("none", [])`, as the module's docstring sets out,
-    for the checkout at `project`, where each server's configuration is looked up."""
-    remote = origin(project)
-    key = normalize_remote(remote) if remote else None
+    for `repo` or the checkout at `project`, where each server's configuration is looked up."""
+    key = repository_key(repo, project)
     if role == "forge":
         if host is not None:
-            raise Refused("--host is for the tracker and the wiki; the forge's host is the origin remote's")
+            raise Refused("--host is for the tracker and the wiki; the forge's host is the repository's")
         if key is None:
-            raise Refused("the forge has no origin remote to resolve against")
+            raise Refused("the forge has no origin remote and no --repo to resolve against")
         host = key.split("/", 1)[0]
     placed, candidates = [], []
     for name in dict.fromkeys(found):
@@ -192,43 +207,47 @@ def resolve(role, found, host, project):
     return ("use", candidates) if len(candidates) == 1 else ("probe", candidates)
 
 
-def record(role, name, project):
+def record(role, name, project, repo=None):
     if not re.fullmatch(r"[A-Za-z0-9_-]+", name):
         raise Refused(f"{name!r} is not a server name as its tools are named, mcp__<name>__")
-    remote = origin(project)
-    if remote is None:
-        raise Refused("no origin remote: an answer is stored by the remote it applies to")
-    key = normalize_remote(remote)
+    key = repository_key(repo, project)
+    if key is None:
+        raise Refused("no origin remote and no --repo: an answer is stored by the repository it applies to")
     store = read_store()
     store.setdefault(key, {})[role] = name
     write_store(store)
 
 
 def main(argv):
-    usage = "usage: servers.py <forge|tracker|wiki> --found <name>... [--host <host>] | --record <name>"
+    usage = ("usage: servers.py <forge|tracker|wiki> --found <name>... [--host <host>] | --record <name>"
+             " [--repo <host>/<owner>/<repo>]")
     if not argv or argv[0] not in ROLES:
         raise Refused(f"unknown role {argv[0] if argv else ''!r}: one of {', '.join(ROLES)}\n{usage}")
     if len(argv) < 2:
         raise Refused(usage)
     role, rest = argv[0], argv[1:]
-    if rest[0] == "--record":
-        if len(rest) != 2:
+    options = {}
+    for option in ("--host", "--repo"):
+        if option in rest:
+            i = rest.index(option)
+            if i + 2 != len(rest):
+                raise Refused(usage)
+            options[option], rest = rest[i + 1], rest[:i]
+    host, repo = options.get("--host"), options.get("--repo")
+    if repo is not None and role != "forge":
+        raise Refused("--repo is for the forge; the tracker and the wiki take --host")
+    if rest and rest[0] == "--record":
+        if len(rest) != 2 or host is not None:
             raise Refused(usage)
-        record(role, rest[1], os.getcwd())
+        record(role, rest[1], os.getcwd(), repo)
         print(f"recorded {role}: {rest[1]}")
         return
-    if rest[0] != "--found":
+    if not rest or rest[0] != "--found":
         raise Refused(usage)
-    host = None
-    if "--host" in rest:
-        i = rest.index("--host")
-        if i + 2 != len(rest):
-            raise Refused(usage)
-        host, rest = rest[i + 1], rest[:i]
     found = rest[1:]
     if any(n.startswith("--") for n in found):
         raise Refused(usage)
-    verdict, names = resolve(role, found, host, os.getcwd())
+    verdict, names = resolve(role, found, host, os.getcwd(), repo)
     print(" ".join([verdict, *names]))
 
 
