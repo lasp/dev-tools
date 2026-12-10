@@ -88,13 +88,12 @@ Once per machine, in this order.
    ```
 
 5. **Add the MCP servers**, which are not part of the plugin: GitHub's always, and the Atlassian
-   server only if your team uses Jira or Confluence. Replace `ORG` in the GitHub server's name
-   with the organization whose repositories you work in, as "MCP servers" below says; Libera's is
-   `github-libera`. Replace `JIRA_HOST` and `CONFLUENCE_HOST` with your servers' base URLs, `PROJ`
+   server only if your team uses Jira or Confluence. Any server name works; the skills pick among
+   several as "MCP servers" below says. Replace `JIRA_HOST` and `CONFLUENCE_HOST` with your servers' base URLs, `PROJ`
    with your Jira project key and `SPACE` with your Confluence spaces, comma-separated.
 
    ```bash
-   claude mcp add-json --scope user github-ORG '{"type": "http", "url": "https://api.githubcopilot.com/mcp/", "headers": {"Authorization": "Bearer ${GITHUB_MCP_TOKEN}"}}'
+   claude mcp add-json --scope user github '{"type": "http", "url": "https://api.githubcopilot.com/mcp/", "headers": {"Authorization": "Bearer ${GITHUB_MCP_TOKEN}"}}'
    claude mcp add-json --scope user atlassian '{"command": "uvx", "args": ["mcp-atlassian@0.23.1"], "env": {"JIRA_URL": "JIRA_HOST", "JIRA_PERSONAL_TOKEN": "${JIRA_TOKEN}", "CONFLUENCE_URL": "CONFLUENCE_HOST", "CONFLUENCE_PERSONAL_TOKEN": "${CONFLUENCE_TOKEN}", "READ_ONLY_MODE": "true", "JIRA_PROJECTS_FILTER": "PROJ", "CONFLUENCE_SPACES_FILTER": "SPACE", "TOOLSETS": "default,jira_agile,jira_projects,jira_links"}}'
    ```
 
@@ -131,7 +130,8 @@ The tokens step 3 creates:
   - Issues read and write: read for `ticket-draft`'s search, write for `skill-feedback` and
     `usage-report` to file an issue on this plugin's repository. A fine-grained token has one
     resource owner, so when that owner is not the plugin repository's, filing needs a second
-    token from that owner, on a second GitHub server whose name contains the owner; without one,
+    token from that owner, on a second GitHub server, which the skills pick there by the read that
+    succeeds (below); without one,
     `skill-feedback`'s filing call fails and it hands over the title, the body and the new-issue
     link to paste, and `usage-report` offers to write its report to a file;
   - Checks read, so the skills can read a pull request's check runs, which a token without it
@@ -184,9 +184,17 @@ server without it leaves those items to paste. With `READ_ONLY_MODE` on, all thr
 writes to paste instead.
 
 A server you already have works under any name: the skills find its tools with `ToolSearch`.
-With one GitHub server, its name does not matter; with more than one, the skills pick the server
-whose name contains the repository owner, or its last hyphenated part (`libera` in
-`github-libera`), unless the profile's `github_server` names one.
+Each role, GitHub, the tracker and Confluence, gets one server per repository. With one server for
+a role, the skills use it. With more, they take, in order: the server you settled for this
+repository before; the one your MCP configuration places at the role's host (the `origin`
+remote's for GitHub, the URL in the standard's `tracker.md` or `wiki.md`, read from a GitHub
+server's `api.githubcopilot.com` or `GITHUB_HOST`, or mcp-atlassian's `JIRA_URL`,
+`CONFLUENCE_URL`, `--jira-url` or `--confluence-url`); the one that can read the repository,
+Jira project or page, found with one small read on each; and, when several can, your answer to
+one question. A read's or your answer is kept in `${XDG_CONFIG_HOME:-~/.config}/lasp-dev/servers.json`,
+yours and outside every repository, keyed by the normalized `origin` remote, so later sessions and
+other clones do not ask again (`docs/contracts.md`, "The server store"); an ssh host alias is a key
+of its own. Delete the repository's entry to be asked again.
 The skills use the GitHub MCP server by default and the `gh` CLI when you tell them to, once per
 session; either way nothing posts or pushes without your yes. Review threads need the server:
 on `gh`, `pr-fix` stops at its start and `pr-review` posts only a pull request's first review. The rule the skills apply is

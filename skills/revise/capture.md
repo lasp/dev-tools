@@ -17,8 +17,9 @@ repository's `<log>`.
 
 1. **The days.** The window's first day, as `revise`'s Options set it, through today in UTC. Say
    them before anything is harvested. Then look for a capture still open: list the standard's
-   repository's open pull requests through the GitHub server, as `using-github` sets out, for a
-   head branch `capture/<repo>-*`. With one, say that a capture branched from `main` without it
+   repository's open pull requests through the GitHub server, as `using-github` sets out, picked
+   by its "Picking the server" with `--repo <host>/<owner>/<repo>` when the standard's repository
+   is not this one, for a head branch `capture/<repo>-*`. With one, say that a capture branched from `main` without it
    reads its pull requests again and conflicts with it, and ask **Wait for it to merge**
    (Recommended: stop here, nothing harvested), **Capture anyway**, or **Let's discuss**. A capture
    `prepare` runs skips this, since it commits with the revision.
@@ -44,7 +45,7 @@ repository's `<log>`.
    rerun the step they name.
 6. **Keep it.** Show the files changed under `<log>` and ask **Commit and open a pull request**
    (Recommended: on a branch `capture/<repo>-YYYY-MM-DD` in the standard's repository, this one when
-   the standard is its own, pushed as `using-github` sets out; `prepare` reads a capture once it is
+   the standard is its own, pushed as `revise`'s "The standard's repository" says; `prepare` reads a capture once it is
    on `main`, or in this working tree), **Leave it uncommitted**, the files named, which with a
    clone discards the capture when the clone is removed, its path named, or **Let's discuss**. A
    capture `prepare` runs is committed with its records, at its step 10.

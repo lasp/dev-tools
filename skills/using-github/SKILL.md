@@ -1,12 +1,13 @@
 ---
 name: using-github
 description: >
-  How the plugin reaches GitHub: the server by repository owner, the `gh` alternative, an
-  unreachable server and the push stop. Applies whenever a skill or agent uses GitHub.
+  How the plugin reaches GitHub: which server serves each role for a repository, the `gh`
+  alternative, an unreachable server and the push stop. Applies whenever a skill or agent uses
+  GitHub, Jira or Confluence.
 user-invocable: false
 metadata:
   author: lasp-dev
-  version: 1.4.0
+  version: 1.5.0
 ---
 
 ## Resolving the tools
@@ -16,17 +17,55 @@ never by a server prefix: the server can be registered under any name. Resolve t
 the skill will post with (a review, a reply, creating or updating a pull request) at the same
 time, so a server without them is known before any work. Call `get_me` to confirm the server
 answers and to record the login, which goes in every attribution line. A skill resolves the
-tools at the first step that reads GitHub, not before work that needs none.
+tools at the first step that reads GitHub, not before work that needs none, and takes only the
+tools of the server "Picking the server" gives.
 
 ## Picking the server
 
-A `github_server` in the repository's profile, which
-`python3 "${CLAUDE_PLUGIN_ROOT}/scripts/profile.py" <owner/repo>` prints, names the server and
-ends the search. Otherwise,
-with one GitHub server, use it whatever its name. With more than one, use the one whose name
-contains the repository owner, case aside, or the owner's last hyphenated part (`github-widgets`
-for Example-Widgets). When none of them does, ask, naming the servers found, rather than guessing;
-an agent returns the question to its caller. A 404 or 403 from the server that matched, on a
+Three roles each have one server per repository: the forge, GitHub; the tracker, Jira or GitHub
+Issues; and the wiki, Confluence. `using-jira` and `using-confluence` pick theirs as this section
+sets out, at the first step that needs the role.
+
+1. **Find the servers.** `ToolSearch` for the role's probe tool by its exact name, with
+   `max_results` 20: `list_commits` for the forge and a GitHub tracker, `jira_search` for Jira,
+   `confluence_get_page_children` for the wiki. Each tool's `mcp__<server>__` prefix names a
+   server; a broader search can return one server's tools and hide another's.
+2. **Ask the script, before any probe or question.** In the repository's checkout, run
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/servers.py" <forge|tracker|wiki> --found <server>...`
+   with `--host` or `--repo` where the note after these steps says, and do only what it prints:
+   `use <server>`, `probe <server>...` or `none`. It reads the answer
+   recorded for this repository first, so a server it says to use is used even when several are
+   found; probe or ask only after it prints `probe`. An exit 1 is a refusal: show its message and
+   stop the step.
+3. **`use`**: use that server, and say nothing about it.
+4. **`probe`**: read once with each candidate: `list_commits` on the repository, `perPage` 1, for
+   the forge, or on the tracker's repository (`issue_tracker.location`, or this one) for a GitHub
+   tracker; `jira_search` on `project = <ticket.project>`, limit 1; `confluence_get_page_children`
+   on a parent page `wiki.md` names, limit 1. A candidate reads when the call returns a result that
+   is neither an error nor empty; a 403, a 404, or an answer that the repository, project or page
+   does not exist, means it does not.
+   - One reads: record it with `servers.py <role> --record <server>`, use it, and say nothing.
+   - Several read: ask the person once which serves this repository, naming them, and record the
+     answer. An agent returns `<role>: undecided: <a>, <b>` instead, as
+     `${CLAUDE_PLUGIN_ROOT}/skills/work/servers.md`'s "Agents" sets out.
+   - None reads: "No server serves it" in `servers.md`; when every candidate failed with another
+     error, such as a 401, "Connected, but the call failed".
+5. **`none`**: "Not connected" in `servers.md` when nothing was found, and "No server serves it"
+   when the configuration places every server found at another host.
+
+For the tracker or wiki, add `--host <host>`: the host of the browse URL in `tracker.md`, of the
+Confluence URL in `wiki.md`, or the `origin` remote's host for a GitHub tracker; with no standard,
+leave it out. A skill reading a repository other than the checkout, such as the plugin's or the
+standard's, adds `--repo <host>/<owner>/<repo>` for the forge, and probes and records with it too.
+Where `ToolSearch` is not available, as in Copilot, every server offering the role's tools is a
+candidate to probe.
+
+A recorded answer holds for every clone of the repository and every later session, and is used
+while the server is still found; an answer the configuration settles is not recorded, so it
+follows the configuration. With no `origin` remote, as outside a repository, the tracker and wiki
+are picked the same way and nothing is recorded, so a question is asked again each session; the
+forge needs the remote, or `--repo`. To undo a recorded answer, delete the repository's entry
+for the role from `${XDG_CONFIG_HOME:-~/.config}/lasp-dev/servers.json`. A 404 or 403 from the server picked, on a
 repository that exists, is reported with the servers' names, never retried on another server by
 guess.
 

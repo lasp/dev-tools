@@ -13,6 +13,11 @@ one the citing skill names.
   none of the one service's tools, `jira_` or `confluence_`. The server leaves out a service whose
   URL or token it was not given, so its calls never fail: they are not there. The fix is that
   service's URL and token in the server's setup.
+- **No server serves it**: servers with the role's tools are connected, but the person's MCP
+  configuration places each at another host than the repository's, `tracker.md`'s or `wiki.md`'s,
+  or none of them reads this repository, Jira project or page, as
+  `<plugin root>/skills/using-github/SKILL.md`'s "Picking the server" sets out. Name the host and
+  the servers found. The fix is a server for that host, or access for one of their tokens.
 - **Connected, but the call failed**: the tools resolve and a call returns an error. Name the
   likely causes for that error, never one as certain:
   - an error on every call (`401`, "Bad credentials", nothing returned for anything) is usually an
@@ -76,8 +81,16 @@ And a Jira ticket read that failed:
 ## Agents
 
 An agent never asks. It returns the first three parts to its caller, as one line beginning
-`<server>: not connected` or `<server>: failed: <error, verbatim>`, followed by what it could not
-do, and ends. The calling skill tells the person, adding the fix.
+`<server>: not connected`, `<server>: failed: <error, verbatim>` or `<role>: no server serves
+<host>`, followed by what it could not do, and ends. The calling skill tells the person, adding the
+fix.
+
+An agent that finds several servers reading the role, with no `GitHub:`, `Jira server:` or
+`Confluence server:` line from its caller naming one, returns one line, `<role>: undecided: <a>,
+<b>`, `<role>` being `forge`, `tracker` or `wiki`, and ends. The caller asks the person once which
+serves this repository, records the answer with `python3 "<plugin root>/scripts/servers.py" <role>
+--record <server>`, adding `--repo <host>/<owner>/<repo>` when the agent read a repository other
+than this one, and spawns the agent again with the line naming it.
 
 ## Once per run
 

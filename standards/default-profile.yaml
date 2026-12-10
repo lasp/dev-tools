@@ -22,7 +22,6 @@ types:
   regex: not yet recorded
 gates:
   tests: not yet recorded
-github_server: ''
 # Plain, so a review posts no instructions about a workflow the repository has not taken up.
 posted_text: plain
 # The changelog, the README and docs/, so a skill, an agent file, CLAUDE.md, AGENTS.md or an

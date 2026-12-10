@@ -7,7 +7,7 @@ description: >
 argument-hint: "[ticket key or issue number | PR number | nothing]"
 metadata:
   author: lasp-dev
-  version: 1.9.3
+  version: 1.10.0
 ---
 
 # Work
@@ -52,6 +52,11 @@ none of these, or `Branch:` lines naming only other branches, ask which ticket, 
 `.review/context.md` names a slug rather than a key, under the same `Branch:` condition: a ticket
 `ticket-draft` drafted that is not filed yet. Go on to step 2 with no ticket, where `where.sh`
 gives it as `slug=`.
+
+Before the first GitHub call, here or in step 2, pick its server as
+`${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md`'s "Picking the server" sets out, role
+`tracker` for the issue reads and `forge` for the pull request reads and `get_me`; every call, and
+every agent's `GitHub:` line, keeps to the server picked.
 
 **A GitHub tracker.** Where `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/profile.py" --defaults --field
 issue_tracker.kind` prints `github`, a ticket is a GitHub issue at `issue_tracker.location`

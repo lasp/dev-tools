@@ -8,7 +8,7 @@ description: >
 argument-hint: "[PR number or URL] [scope] [skip the gate] [rebase]"
 metadata:
   author: llm-tooling
-  version: 2.9.0
+  version: 2.9.1
 ---
 
 # PR Fix
@@ -43,7 +43,7 @@ From the person's request: the PR identifier (number, URL, or branch — otherwi
 
 ## 2. GitHub Access
 
-Reach GitHub as `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md` sets out, and pass the server to every agent this skill runs. This skill cannot run on `gh`, since step 5's thread table needs the server: when the server is not connected or fails, or the person has chosen `gh`, say so here as `${CLAUDE_PLUGIN_ROOT}/skills/work/servers.md` sets out, the review threads being what is lost, and stop, before any branch or rebase question.
+Reach GitHub as `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md` sets out, on the server its "Picking the server" picks for role `forge` before the first call, and pass that server to every agent this skill runs. This skill cannot run on `gh`, since step 5's thread table needs the server: when the server is not connected or fails, or the person has chosen `gh`, say so here as `${CLAUDE_PLUGIN_ROOT}/skills/work/servers.md` sets out, the review threads being what is lost, and stop, before any branch or rebase question.
 
 ## 3. Resolve the PR and the Working Tree
 

@@ -588,10 +588,10 @@ class ContractChecks(unittest.TestCase):
                          ["profiles: standards/default-profile.yaml: depth.light names the brief 'docs', not a file in skills/implement-change/reviews/"])
 
     def test_an_example_profile_missing_a_key_fails_profiles(self):
-        self.edit("standards/profile.example.yaml", "github_server:", "server:")
+        self.edit("standards/profile.example.yaml", "posted_text:", "text:")
         self.assertEqual(
             self.failures("profiles"),
-            ["profiles: standards/profile.example.yaml: its keys differ from profile.py's: ['github_server', 'server']"],
+            ["profiles: standards/profile.example.yaml: its keys differ from profile.py's: ['posted_text', 'text']"],
         )
 
     def test_a_reference_to_a_missing_section_fails_sections(self):

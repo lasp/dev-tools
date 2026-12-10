@@ -11,7 +11,7 @@ description: >
 argument-hint: "[file | ticket key | issue | description] | verify [goal]"
 metadata:
   author: llm-tooling
-  version: 1.20.0
+  version: 1.20.1
 ---
 
 # Implement Change
@@ -111,7 +111,8 @@ recorded`, naming that repository. When the change is to another repository, say
 on; a session started in that repository records its build there.
 
 The request comes from one of these. Find a remote source's tools with a `ToolSearch` keyword
-search for what the tool does, never a server prefix.
+search for what the tool does, never a server prefix, keeping to the server
+`${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md`'s "Picking the server" picks for its role.
 
 - **The prompt itself**: the person describes the change inline.
 - **A file**: a path to a markdown or text spec in the repo or on disk.

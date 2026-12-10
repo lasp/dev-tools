@@ -39,8 +39,9 @@ A server that cannot be resolved or reached: stop and return, as
 `${CLAUDE_PLUGIN_ROOT}/skills/work/servers.md`'s "Agents" sets out, one line, `GitHub: not
 connected` or `GitHub: failed: <error, verbatim>`, followed by what could not be read (the pull
 request's threads, or the merged pull requests), and nothing else. Use the GitHub server the caller names (`GitHub: <name>`); with none
-named, pick it as `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md` sets out, reading that
-file. `search_pull_requests`, for `harvest`, resolves the same way. A branch is resolved to its
+named, pick it as `${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md`'s "Picking the server" sets
+out, reading that file, and where several servers read the repository, return `forge: undecided:
+<a>, <b>` as `${CLAUDE_PLUGIN_ROOT}/skills/work/servers.md`'s "Agents" sets out, and nothing else. `search_pull_requests`, for `harvest`, resolves the same way. A branch is resolved to its
 latest pull request in any state, open, closed or merged, with one list call (`head`
 `<owner>:<branch>`, state `all`, newest first), so a merged branch reports `state: merged`; with
 none in any state, return `pull request: none`, which means the branch never had one, and stop.

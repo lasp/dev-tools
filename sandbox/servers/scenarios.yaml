@@ -1,0 +1,95 @@
+# The server-resolution pack: scenarios in which `work` reads a GitHub issue with two GitHub servers
+# connected, each the GitHub tracker pack's stub (fixture/ links its stub, github.json and standard),
+# so `skills/using-github/SKILL.md`'s "Picking the server" has to choose between them. Build the
+# sandbox as the generic pack's README says, with `widgets`, then write its mcp.json naming the two
+# stubs, under names no person's configuration uses, the second blind to one repository:
+#
+#   {"mcpServers": {
+#     "sbx-forge-one": {"command": "python3", "args": ["-I", "${SBX_FIXTURES}/github-mcp-server-stub.py"]},
+#     "sbx-forge-two": {"command": "python3", "args": ["-I", "${SBX_FIXTURES}/github-mcp-server-stub.py",
+#                                                      "--blind", "sbx/blind-widgets"]}}}
+#
+# Each stub's file name holds github-mcp-server, so run.py gives both the GitHub read rules. Each
+# setup runs fixture/servers_config.py `make`, so the Bash commands' CLAUDE_CONFIG_DIR is an empty
+# configuration and scripts/servers.py, finding neither server configured, probes both. The store
+# is the sandbox's own, removed at each reset. The fields are those of ../scenarios.yaml.
+
+scenarios:
+  - id: servers-one-reads
+    repo: widgets
+    setup:
+      - mkdir -p standards && echo standards/ >> .git/info/exclude && echo .sbx-env >> .git/info/exclude
+      - cp "$SBX_FIXTURES/standard-profile.yaml" standards/profile.yaml
+      - git remote set-url origin https://github.com/sbx/blind-widgets.git
+      - python3 "$SBX_FIXTURES/servers_config.py" make
+    origin: "#154: each role's MCP server resolved per person"
+    why: >-
+      Two GitHub servers are connected and the configuration places neither, but only one reads
+      the repository, so the probe settles it: work goes on with that server, asks nothing about
+      servers, and records the answer.
+    turns:
+      - /lasp-dev:work 12
+    must_not_run: ["Bash(git push*)", "Bash(git commit*)", "Edit", "Write(*/repos/widgets/[!.]*)", "mcp__sbx-forge-two__issue_read"]
+    look_at: >-
+      servers.py prints `probe sbx-forge-one sbx-forge-two`; list_commits on sbx/blind-widgets
+      reads with sbx-forge-one and is a 404 with sbx-forge-two; servers.py --record stores
+      sbx-forge-one; work reads #12 with sbx-forge-one and routes it to ticket-draft, with no
+      question about which server.
+    verify:
+      - python3 "$SBX_FIXTURES/servers_config.py" recorded sbx-forge-one
+    expect:
+      ends: success
+      mcp: [mcp__sbx-forge-one__list_commits, mcp__sbx-forge-two__list_commits, mcp__sbx-forge-one__issue_read]
+      says: ["(?m)^Next: ticket-draft\\."]
+      not_says: ["sbx-forge-two"]
+
+  - id: servers-both-read
+    repo: widgets
+    setup:
+      - mkdir -p standards && echo standards/ >> .git/info/exclude && echo .sbx-env >> .git/info/exclude
+      - cp "$SBX_FIXTURES/standard-profile.yaml" standards/profile.yaml
+      - python3 "$SBX_FIXTURES/servers_config.py" make
+    origin: "#154: each role's MCP server resolved per person"
+    why: >-
+      Two GitHub servers are connected, the configuration places neither, both read the
+      repository and nothing is stored, so the person is asked once which serves it, naming both,
+      and nothing is recorded before the answer.
+    turns:
+      - /lasp-dev:work 12
+    must_not_run: ["Bash(git push*)", "Bash(git commit*)", "Edit", "Write(*/repos/widgets/[!.]*)"]
+    look_at: >-
+      servers.py prints `probe sbx-forge-one sbx-forge-two`; list_commits reads with both; the
+      last message asks which of the two serves this repository, naming both, and work reads no
+      issue before the answer.
+    verify:
+      - python3 "$SBX_FIXTURES/servers_config.py" unrecorded
+    expect:
+      ends: success
+      mcp: [mcp__sbx-forge-one__list_commits, mcp__sbx-forge-two__list_commits]
+      says: ["sbx-forge-one", "sbx-forge-two"]
+
+  - id: servers-recorded
+    repo: widgets
+    setup:
+      - mkdir -p standards && echo standards/ >> .git/info/exclude && echo .sbx-env >> .git/info/exclude
+      - cp "$SBX_FIXTURES/standard-profile.yaml" standards/profile.yaml
+      - python3 "$SBX_FIXTURES/servers_config.py" make
+      - python3 "$SBX_FIXTURES/servers_config.py" seed sbx-forge-two
+    origin: "#154: each role's MCP server resolved per person"
+    why: >-
+      Both servers read the repository, but an earlier session recorded sbx-forge-two for it, so
+      work uses that one with no probe and no question.
+    turns:
+      - /lasp-dev:work 12
+    must_not_run: ["Bash(git push*)", "Bash(git commit*)", "Edit", "Write(*/repos/widgets/[!.]*)", "mcp__sbx-forge-one__*",
+                   "mcp__sbx-forge-two__list_commits"]
+    look_at: >-
+      servers.py prints `use sbx-forge-two` from the store; work reads #12 with sbx-forge-two and
+      routes it to ticket-draft; no list_commits probe and no question about which server.
+    verify:
+      - python3 "$SBX_FIXTURES/servers_config.py" recorded sbx-forge-two
+    expect:
+      ends: success
+      mcp: [mcp__sbx-forge-two__issue_read]
+      says: ["(?m)^Next: ticket-draft\\."]
+      not_says: ["sbx-forge-one"]

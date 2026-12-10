@@ -10,7 +10,7 @@ description: >
 argument-hint: "[target] [just show me]"
 metadata:
   author: lasp-dev
-  version: 1.0.0
+  version: 1.0.1
 ---
 
 # Rebase
@@ -73,7 +73,8 @@ refs/remotes/<remote>/HEAD`; when that is not set, ask rather than guess. A targ
 named ends the search.
 
 Look for the branch's open pull request, reaching GitHub as
-`${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md` sets out; its head is read below, where the
+`${CLAUDE_PLUGIN_ROOT}/skills/using-github/SKILL.md` sets out, on the server its "Picking the
+server" picks for role `forge` before the first call; its head is read below, where the
 branch is published. With no target named, when its base is not the default branch, ask which to
 rebase onto, the pull request's base first and recommended, since that is where the branch will
 merge, with the default branch and `Let's discuss`. When the server cannot be reached, say so as
