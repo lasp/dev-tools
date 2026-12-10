@@ -58,7 +58,7 @@
         ]
       },
       {
-        "matcher": "^mcp__.+__(.*([Jj]ira|[Cc]onfluence).*|executeWrite|executeDestructive)$",
+        "matcher": "^mcp__.+__(.*([Jj][Ii][Rr][Aa]|[Cc][Oo][Nn][Ff][Ll][Uu][Ee][Nn][Cc][Ee]).*|executeWrite|executeDestructive)$",
         "hooks": [
           {
             "type": "command",
