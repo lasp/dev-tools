@@ -6,7 +6,8 @@
 # last fetched; a repository with none loads nothing, reaches no network and says nothing, and one
 # whose rules cannot be read, such as a standard elsewhere that could not be fetched, or one this
 # clone is set not to read, loads nothing and says why in one line, to the person and the model.
-# Always exits 0.
+# Rules that, with their one-line preamble, run past the 10,000 characters Claude Code passes from
+# a hook whole also load nothing and say why. Always exits 0.
 set -u
 export STANDARD_OFFLINE=1
 command -v jq >/dev/null 2>&1 || exit 0
@@ -70,6 +71,14 @@ if [ -z "$text" ]; then
 fi
 count=$(printf '%s\n' "$text" | grep -c '^R-[0-9][0-9]* · ')
 context=$(printf 'The review rules of this repository. Follow them in any change you make here, as its reviewers will:\n\n%s\n' "$text")
+# Claude Code passes a hook's context whole only up to HOOK_CAP characters; past it the model gets
+# a 2,000-character preview, so a rule set that long loads none of its rules and says so.
+HOOK_CAP=10000
+size=$(jq -rn --arg c "$context" '$c | length')
+if [ "$size" -gt "$HOOK_CAP" ]; then
+  say "review rules not loaded: the $count rules come to $size characters, over the $HOOK_CAP Claude Code passes from a hook whole, and its 2,000-character preview would hold only some of them; retire, merge or shorten a rule (standards/dials.md, Rule budget)"
+  exit 0
+fi
 jq -cn --arg m "review rules loaded: $count" --arg c "$context" \
   '{systemMessage: $m, hookSpecificOutput: {hookEventName: "SessionStart", additionalContext: $c}}'
 exit 0

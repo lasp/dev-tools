@@ -1,12 +1,10 @@
 ---
 name: architecture-doc
 description: >
-  Writes a Confluence page on a system as it stands: its purpose, confirmed with you, its
-  interfaces to the larger system and its users, and how it works, from the code and your
-  description; publishes on your yes. `revise` brings a published page up to date with the code.
-  Use when asked to "document this system", "write an architecture page", "update the
-  architecture doc" or "bring this page up to date". Not for a change still to be designed,
-  which is design-doc's.
+  Writes a Confluence page on a system as it stands, its purpose, interfaces and workings, from
+  the code; `revise` updates a published one; publishes on your yes. Use when asked to "document
+  this system", "write an architecture page", "update the architecture doc" or "bring this page up
+  to date". Not for a change still to be designed (design-doc).
 argument-hint: "[revise] <repository | page ID | URL | file | text>"
 metadata:
   author: lasp-dev

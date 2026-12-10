@@ -2,10 +2,10 @@
 name: test-runner
 description: >
   Runs a repository's test suite in any language (pytest, npm, cargo, go, ctest, make or the
-  command its profile or instruction files name) and returns a short summary, or the full failure
-  output; in coverage mode, also the changed lines no test runs. Use when asked to "run tests",
-  "run the suite", "run pytest" or "check if tests pass". Not for judging whether
-  tests are any good, which is test-suite-review.
+  command its profile or instruction files name) and returns a short summary or the full failure
+  output; coverage mode adds the changed lines no test runs. Use when asked to "run tests", "run
+  the suite", "run pytest" or "check if tests pass". Not for judging the tests
+  (test-suite-review).
 tools: Bash, Read, Grep, Glob
 model: sonnet
 ---

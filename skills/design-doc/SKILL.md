@@ -1,11 +1,10 @@
 ---
 name: design-doc
 description: >
-  Turns your notes on a design, usually a draft Confluence page, into a design doc for work that
-  spans several tickets, settling the problem and goals with you before drafting; publishes the
-  page on your yes. `revise` changes a published one. Use when asked to "write a design doc",
-  "turn my notes into a design doc" or "update the design doc". Not for one ticket's work, which
-  is ticket-draft's.
+  Turns your notes on a design, often a draft Confluence page, into a design doc for work spanning
+  several tickets; `revise` changes a published one; publishes on your yes. Use when asked to
+  "write a design doc", "turn my notes into a design doc" or "update the design doc". Not for one
+  ticket's work (ticket-draft).
 argument-hint: "[revise] <page ID | URL | file | text> [change]"
 metadata:
   author: lasp-dev

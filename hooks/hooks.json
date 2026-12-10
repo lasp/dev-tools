@@ -100,12 +100,22 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Bash|Agent|Task|Skill",
+        "matcher": "Skill",
         "hooks": [
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/build-record.sh\" event",
             "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/build-record.sh\" event",
+            "async": true
           }
         ]
       },

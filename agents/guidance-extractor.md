@@ -1,9 +1,9 @@
 ---
 name: guidance-extractor
 description: >
-  Run by revise; not for direct use. Writes one JSON item per statement of guidance in
-  merged pull requests' comments, each with the comment's verbatim words, whether it reaches beyond
-  its pull request, its kind and the principle it states.
+  Run by revise; not for direct use. Writes one JSON item per statement of guidance in merged pull
+  requests' comments: its verbatim words, kind, principle and whether it reaches beyond its pull
+  request.
 tools:
   - Read
   - Write

@@ -1,12 +1,11 @@
 ---
 name: quickstart
 description: >
-  Checks the lasp-dev setup and says what to type next, or answers a question about the
-  plugin from its own files. Use when asked "how do I use lasp-dev", "where do I start",
-  "what does this plugin do", "what should I type", "explain the workflow", or what or why about
-  the plugin: "what is the corpus", "what is a record", "why do rules retire", "what is the
-  revision" or "the ratchet". Also lists what the standard applies in this repository: "what
-  applies here", "which rules apply" or "what does the plugin enforce here".
+  Checks the lasp-dev setup and says what to type next, answers what or why about the plugin from
+  its own files, or lists what the standard applies here. Use when asked "how do I use lasp-dev",
+  "where do I start", "what does this plugin do", "what should I type", "explain the workflow",
+  "what is the corpus", "what is a record", "why do rules retire", "what is the revision", "the
+  ratchet", "what applies here", "which rules apply" or "what does the plugin enforce here".
 argument-hint: "[question]"
 metadata:
   author: lasp-dev

@@ -355,6 +355,9 @@ jq -cn '{session_id:"s3"}' | "$hook" take implement-change
 check "take hands a live lock to the person's session" '[ "$(jq -r .session .review/lock)" = s3 ] && [ "$(jq -r .skill .review/lock)" = implement-change ]'
 check "and the lock lists both sessions it was taken from" '[ "$(jq -c .took_from .review/lock)" = "[\"s1\",\"s2\"]" ]'
 touch -t 202609300000 .review/lock && touch -r .review/lock lock.ref
+out=$(jq -cn '{tool_name:"Agent", session_id:"s1", tool_input:{subagent_type:"Explore"}}' | "$hook" event)
+check "an Agent call's event, run in the background, tells the session nothing and leaves it to be told" \
+  '[ -z "$out" ] && [ "$(jq -c .took_from .review/lock)" = "[\"s1\",\"s2\"]" ]'
 out=$(prompt "carry on" s1)
 check "the session a stale lock was taken from is told at its next prompt, and the lock keeps its holder and age" \
   'printf "%s" "$out" | jq -e ".hookSpecificOutput.additionalContext | test(\"took the\")" >/dev/null && [ "$(jq -r .session .review/lock)" = s3 ] && [ ! .review/lock -nt lock.ref ]'
@@ -380,8 +383,8 @@ check "the session take took a live lock from has its next Bash call refused wit
   'printf "%s" "$out" | jq -e ".hookSpecificOutput.permissionDecision == \"deny\"" >/dev/null && [ -z "$again" ]'
 jq -cn '{session_id:"s5"}' | "$hook" take implement-change
 before=$(events)
-out=$(jq -cn '{tool_name:"Bash", session_id:"s4", tool_input:{command:"pytest"}}' | "$hook" event)
-check "a session whose lock was taken is told after a tool call, and that call records nothing" \
+out=$(jq -cn '{tool_name:"Skill", session_id:"s4", tool_input:{skill:"writing"}}' | "$hook" event)
+check "a session whose lock was taken is told after a Skill call, and that call records nothing" \
   'printf "%s" "$out" | jq -e ".hookSpecificOutput.additionalContext | test(\"took the\")" >/dev/null && [ "$(events)" = "$before" ]'
 
 d=$(scratch) && made+=("$d") && cd "$d" || exit 1
@@ -495,6 +498,8 @@ jq -cn --arg t "$o_top" --arg r "${o_top##*/}" '{t:"2026-01-01T00:00:00Z",kind:"
 out=$(write_in "$o/x.py" s1)
 check "an edit in a repository an older log marks as refused is allowed and marks nothing more" \
   '[ -z "$out" ] && [ "$(grep -c "\"top\":\"$o_top\"" .review/build/events.jsonl)" = 1 ]'
+check "the event runs before a Skill call goes on, and in the background only for Bash, Agent and Task" \
+  'jq -e "[.hooks.PostToolUse[] | select(.hooks[].command | test(\"build-record.sh.* event\")) | {m: .matcher, a: (.hooks[0].async // false)}] == [{m: \"Skill\", a: false}, {m: \"Bash|Agent|Task\", a: true}]" "$root/hooks/hooks.json" >/dev/null'
 check "the guard runs on NotebookEdit calls" \
   'jq -e "[.hooks.PreToolUse[] | select(.hooks[].command | test(\"build-record.sh.* guard\")) | .matcher | split(\"|\") | index(\"NotebookEdit\")] | .[0] != null" "$root/hooks/hooks.json" >/dev/null'
 nb=$(scratch) && made+=("$nb")
