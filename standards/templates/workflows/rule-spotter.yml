@@ -1,0 +1,180 @@
+# The rule spotter (docs/standards.md, "The standards inbox"). Copy to
+# .github/workflows/rule-spotter.yml in each repository the standard covers, set the four values
+# under env, and add the two secrets it names. It posts one comment per pull request, edited in
+# place, and never approves, merges, resolves a thread or touches a ticket.
+name: rule-spotter
+
+on:
+  pull_request_review_comment:
+    types: [created]
+  pull_request_review:
+    types: [submitted]
+  issue_comment:
+    types: [edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: rule-spotter-${{ github.event.pull_request.number || github.event.issue.number }}
+  cancel-in-progress: false
+
+env:
+  PLUGIN_REF: 0000000000000000000000000000000000000000 # the lasp/dev-tools commit to run
+  STANDARD_REPO: "" # owner/repo holding the standard when its pointer names one; empty for this repository
+  WINDOW_DAYS: "7" # the Objection window Dial, shown in the comment
+  ANY_PERSON: "" # "--any-person" when the Endorsement Dial lets a reviewer's own tick count
+  MARKER: "<!-- lasp-dev:rule-spotter v1 -->"
+
+jobs:
+  spot:
+    if: github.event_name != 'issue_comment' && !endsWith(github.actor, '[bot]')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR: ${{ github.event.pull_request.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: lasp/dev-tools, ref: "${{ env.PLUGIN_REF }}", path: .lasp-dev}
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.STANDARD_REPO || github.repository }}
+          token: ${{ secrets.STANDARDS_TOKEN || github.token }}
+          path: .standard
+          sparse-checkout: standards
+      - name: Read the thread
+        run: |
+          owner=${GITHUB_REPOSITORY%/*}; name=${GITHUB_REPOSITORY#*/}
+          gh api graphql --paginate -F owner="$owner" -F name="$name" -F pr="$PR" -f query='
+            query($owner: String!, $name: String!, $pr: Int!, $endCursor: String) {
+              repository(owner: $owner, name: $name) { pullRequest(number: $pr) {
+                reviewThreads(first: 50, after: $endCursor) {
+                  pageInfo { hasNextPage endCursor }
+                  nodes { id comments(first: 100) { nodes {
+                    databaseId url body createdAt path originalLine author { login } } } } } } } }' \
+            --jq '.data.repository.pullRequest.reviewThreads.nodes[]' | jq -s . > threads.json
+          python3 -I .lasp-dev/scripts/rule_inbox.py event --event "$GITHUB_EVENT_PATH" \
+            --threads threads.json --out list.json
+      - name: Find the spotter comment
+        if: hashFiles('list.json') != ''
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$MARKER\")) | {id, body}" | head -1 > found.json
+          if [ -s found.json ]; then jq -r .body found.json > existing.md; jq -r .id found.json > comment-id; fi
+      - name: Read a reviewer's answer
+        if: hashFiles('existing.md') != '' && github.event_name == 'pull_request_review_comment'
+        env:
+          BODY: ${{ github.event.comment.body }}
+          AUTHOR: ${{ github.event.comment.user.login }}
+        run: |
+          printf '%s' "$BODY" > reply.txt
+          thread=$(jq -r '.comments[0].thread' list.json)
+          python3 -I .lasp-dev/scripts/rule_inbox.py reply --comment existing.md --thread "$thread" \
+            --author "$AUTHOR" --body reply.txt > answers.tmp
+          if [ -s answers.tmp ]; then mv answers.tmp answers.txt; cat answers.txt; fi
+      - name: Spot candidates
+        if: hashFiles('list.json') != '' && hashFiles('answers.txt') == ''
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          claude_args: --model sonnet --max-turns 12 --allowedTools Read,Write
+          prompt: |
+            Read .lasp-dev/agents/rule-spotter.md and do what it says. The comment list is
+            list.json. The ledger is .standard/standards/review-rules.md, the decisions file
+            .standard/standards/decisions.md, the agent guidance file
+            .standard/standards/agent-guidance.md and the data conventions file
+            .standard/standards/data-conventions.md; a path that does not exist is none.
+            Write to spotter.json.
+      - name: Check and post
+        if: hashFiles('spotter.json') != '' || hashFiles('answers.txt') != ''
+        run: |
+          set -euo pipefail
+          args=(--window-days "$WINDOW_DAYS" --opt-out .standard/standards/inbox/opt-out.txt)
+          if [ -s spotter.json ]; then
+            python3 -I .lasp-dev/scripts/rule_inbox.py check --spotter spotter.json --comments list.json
+            args+=(--spotter spotter.json)
+          fi
+          [ -f existing.md ] && args+=(--existing existing.md)
+          if [ -s answers.txt ]; then
+            while read -r verb id login words; do
+              case $verb in
+                reworded) args+=(--mark "$id=reworded:$login:$words") ;;
+                dropped) args+=(--mark "$id=dropped:$login") ;;
+              esac
+            done < answers.txt
+          fi
+          python3 -I .lasp-dev/scripts/rule_inbox.py comment "${args[@]}" > body.md
+          [ -s body.md ] || exit 0
+          if [ -f comment-id ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$(cat comment-id)" -F body=@body.md > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@body.md > /dev/null
+          fi
+
+  # A person ticked or cleared a box on the spotter's own comment (only people with write access
+  # can tick another's comment): the inbox entry is written or held on the standard's long-lived
+  # standards-inbox branch, whose one pull request collects them.
+  endorse:
+    if: >-
+      github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+      github.event.comment.user.login == 'github-actions[bot]' &&
+      startsWith(github.event.comment.body, '<!-- lasp-dev:rule-spotter v1 -->') &&
+      !endsWith(github.actor, '[bot]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # pushes standards-inbox when the standard is this repository
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.STANDARDS_TOKEN || github.token }}
+      BEFORE: ${{ github.event.changes.body.from }}
+      AFTER: ${{ github.event.comment.body }}
+      SENDER: ${{ github.event.sender.login }}
+      PR: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {repository: lasp/dev-tools, ref: "${{ env.PLUGIN_REF }}", path: .lasp-dev}
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.STANDARD_REPO || github.repository }}
+          token: ${{ secrets.STANDARDS_TOKEN || github.token }}
+          path: .standard
+          fetch-depth: 0
+      - name: Read the ticks
+        run: |
+          printf '%s' "$BEFORE" > before.md; printf '%s' "$AFTER" > after.md
+          python3 -I .lasp-dev/scripts/rule_inbox.py ticks --before before.md --after after.md \
+            --sender "$SENDER" $ANY_PERSON | tee ticks.txt
+      - name: Write the inbox
+        if: hashFiles('ticks.txt') != ''
+        run: |
+          set -euo pipefail
+          grep -qE '^(endorsed|withdrawn) ' ticks.txt || exit 0
+          cd .standard
+          git config user.name "lasp-dev rule spotter"; git config user.email "rule-spotter@users.noreply.github.com"
+          if git ls-remote --exit-code origin standards-inbox > /dev/null; then
+            git checkout -B standards-inbox origin/standards-inbox
+          else
+            git checkout -b standards-inbox
+          fi
+          now=$(date -u +%Y-%m-%dT%H:%M:%SZ); repo=${GITHUB_REPOSITORY#*/}
+          while read -r verb id login; do
+            case $verb in
+              endorsed) python3 -I ../.lasp-dev/scripts/rule_inbox.py write --comment ../after.md --id "$id" \
+                          --inbox standards/inbox --endorsed-by "$login" --at "$now" --repo "$repo" --pr "$PR" ;;
+              withdrawn) python3 -I ../.lasp-dev/scripts/rule_inbox.py withdraw --inbox standards/inbox \
+                           --id "$id" --by "$login" --at "$now" ;;
+            esac
+          done < ../ticks.txt
+          git add standards/inbox
+          git diff --cached --quiet && exit 0
+          git commit -m "inbox: $(grep -cE '^(endorsed|withdrawn) ' ../ticks.txt) from $repo#$PR"
+          git push origin standards-inbox
+          target=${STANDARD_REPO:-$GITHUB_REPOSITORY}
+          open=$(gh api "repos/$target/pulls?head=${target%/*}:standards-inbox&state=open" --jq length)
+          if [ "$open" = 0 ]; then
+            base=$(gh api "repos/$target" --jq .default_branch)
+            gh api "repos/$target/pulls" -f title="Standards inbox" -f head=standards-inbox -f base="$base" \
+              -f body="Candidates people ticked on review comments. Each file under standards/inbox/ is one; the weekly sweep says which are ready (rule_inbox.py sweep). Object on a file's line to hold it." > /dev/null
+          fi

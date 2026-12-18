@@ -31,6 +31,7 @@ A standard is one folder, `standards/`, with the same files whatever it covers:
 | `templates/<name>/` | The pull request templates a repository's `template` setting names |
 | `tracker.md`, `wiki.md` | The project's Jira and Confluence facts the skills use: field IDs, issue types, the ticket format and template, spaces and page IDs |
 | `context/` | Pointers to the pages, epics and threads a reader needs, never copies |
+| `inbox/` | Candidates people ticked on review comments, one file each, on the `standards-inbox` branch until the revision or the weekly sweep settles them, and `opt-out.txt`, the people whose comments the spotter leaves out ("The standards inbox" below) |
 | `archive/` | Why a rule or decision changed or left |
 | `log/<repo>/` | The revision's records, by repository |
 
@@ -176,6 +177,48 @@ code, and a rule drawn from another repository's evidence is marked "check from"
 at the bar; ROADMAP.md tracks reading the others' threads. For a
 standard elsewhere it writes into a clone of the standard's repository, and its accepted changes
 are one pull request there; for a repository's own standard, they are one pull request in it.
+
+## The standards inbox
+
+A reviewer's comment can become a candidate the moment it is posted, rather than a line in next
+month's report. The rule spotter workflow, `standards/templates/workflows/rule-spotter.yml`, which
+a repository the standard covers copies into `.github/workflows/`, runs on each review comment and
+review summary: `rule-spotter` reads that one thread, and any statement in a person's own words
+that reaches beyond the pull request becomes one box in one comment on the pull request, in the
+reviewer's words, credited to them. Most threads hold none, and the comment is posted only when
+one does.
+
+A person ticks a box to send the comment to the inbox; under the Endorsement Dial, the tick counts
+when it comes from someone other than the person who said it. A reply `rule: <words>` in the
+thread rewords the candidate, and `not a rule` drops it. A ticked candidate is written to
+`inbox/<id>.md` on the standard repository's `standards-inbox` branch, collected by one long-lived
+"Standards inbox" pull request, where anyone can object to a file; clearing a box holds it too.
+
+Each candidate takes one of three lanes, set by the script, not the agent:
+
+- **A**, a new coding rule or agent habit that no live entry covers: ready to enter the ledger as
+  provisional once its pull request has merged and the Objection window Dial has passed with no
+  objection. The merge is waited for because the bar's not-on anchor is the merged fix, and
+  provisional rules still earn their place through the Established, Low agree rate and
+  Provisional expiry Dials, as any other does.
+- **B**, a data convention or decision: goes to its owner, true, wrong or open, and enters only
+  on their word, as a data convention changes today.
+- **C**, anything else, and any change to a live entry: goes to the monthly revision, where the
+  group decides as it does now.
+
+`scripts/rule_inbox.py sweep` prints which entries are ready, waiting, held or for an owner or the
+agenda; it decides nothing it then does. The harvest and the monthly report stay, as the net for
+what the spotter missed and the place for lanes B and C. The spotter never approves, merges,
+resolves a thread or moves a ticket, and posts at most one comment per pull request, edited in
+place.
+
+The workflow needs a model credential, `ANTHROPIC_API_KEY`, and, for a standard in another
+repository, `STANDARDS_TOKEN`, a token that can read that repository and push its
+`standards-inbox` branch. On a pull request from a fork, the workflow's token cannot comment and
+the spotter posts nothing.
+
+Built: the spotter, the comment, the ticks and replies, the inbox and the sweep's printout. Next:
+see ROADMAP, "The weekly inbox sweep".
 
 ## Decision and rule numbers
 
