@@ -563,6 +563,7 @@ since been rewritten; the rest were written here.
 | `diff-probe` | sonnet | Reads one merged pull request's diff, commits and description for `revise`'s sweep and says, per rule or documented claim, whether the change follows it, breaks it (with the line) or leaves it untouched; writes only its block, to the path `revise` gives; run on at most five merged pull requests, for the rules and the claims `scripts/drift_checks.py` does not judge |
 | `thread-analyst` | sonnet | Reads one merged pull request's review threads, reviewers' summaries and conversation comments, and the files they anchor to, for `revise`: what each asked for, what the diff did, and which asked about a lasp-dev skill or agent; in `defect` mode, which rule, candidate or check should have caught a fixed defect; writes only its report, to the path `revise` or `onboard` gives |
 | `guidance-extractor` | opus | Reads every comment of a slice of merged pull requests for `revise`, replies and review summaries included, and writes one JSON item per statement of guidance: the comment's own words, whether it reaches beyond its pull request, its kind and the principle; writes only its items, to the path `revise` gives |
+| `rule-spotter` | sonnet | Run by the rule spotter workflow on each review comment and review summary: reads that one thread and writes the statements in a person's own words that reach beyond the pull request, which `scripts/rule_inbox.py` checks and posts as boxes on one comment; writes only its candidates, to the path the workflow gives |
 
 | Other | Role |
 | --- | --- |
@@ -724,7 +725,8 @@ One line per file type:
 Anyone reviewing a pull request can ask for a point to be kept beyond it, in a review comment, a
 reply, a review summary or a conversation comment, in their own words: "can we make this a rule",
 "agents keep doing this, let's teach them not to", "worth adding to our conventions". No prefix or
-phrase is needed. The next revision's extractor reads the comments of the pull requests merged in
+phrase is needed. In a repository running the rule spotter, the ask shows up as a box on the
+pull request at once (`docs/standards.md`, "The standards inbox"). The next revision's extractor reads the comments of the pull requests merged in
 its window, in the repositories its guidance harvest covers, and marks such an ask `asks for
 guidance`; an ask on a pull request still open waits for its merge. The revision lists each one
 with who asked: as a proposal when it meets its kind's bar, as support for the

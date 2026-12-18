@@ -587,6 +587,85 @@ cluster `C<n>`, to its pull requests and quotes.
 
 Pinned by: tests/test_guidance_clusters.py::test_prints_each_cluster_with_its_people_prs_and_quotes
 
+## The spotter's candidates
+
+Version: 1
+
+Fields: `spotter.json`, one `rule-spotter` run in the rule spotter workflow
+(`standards/templates/workflows/rule-spotter.yml`), a JSON object: `pr`, the comment list's pull
+request, and `candidates`, empty when nothing qualifies, each an object with exactly `comment_id`,
+`thread` (the review thread's `PRRT_` id, or null for a review summary), `url` and `author`, the
+quoted comment's as its entry in "The comment list" gives them; `quote`, 1 to 40 words of that
+comment's own words, a person's (`authorship: human`); `kind`, one of the guidance items' kinds;
+`principle`, one sentence; `scope`, one glob or null; and `covered_by`, `R-<n>`, `D-<n>`, `A-<n>`,
+`F-<n>` or null. The comment list it reads is written by `scripts/rule_inbox.py event` from the
+event payload and the pull request's review threads, holding the one thread or review summary the
+event names.
+
+`scripts/rule_inbox.py check --spotter <file> --comments <file>` holds it to this form and prints
+`ok · <n> candidates`, or one `refused · <where> · <why>` line per fault and exits 1, a quote not
+in its comment's own words and a comment that is not a person's included; the workflow then posts
+nothing.
+
+Writers: `rule-spotter`; `scripts/rule_inbox.py event`, for the comment list. Readers:
+`scripts/rule_inbox.py check` and `comment`.
+
+Pinned by: tests/test_rule_inbox.py::test_a_quote_in_the_reviewers_own_words_passes
+
+## The spotter comment
+
+Version: 1
+
+Fields: one conversation comment per pull request, posted and edited in place by the rule spotter
+workflow, opening with the line `<!-- lasp-dev:rule-spotter v1 -->`. Each candidate is one line,
+`- [ ] <what it shows> <!-- rule-spotter:<data> -->` or `- [x] ...` once ticked, or `- ~~<what it
+showed>~~ dropped by @<login> <!-- rule-spotter:<data> -->` once a person answered `not a rule`;
+`<data>` is the candidate as "The spotter's candidates" gives it, with `id` (`c-` and eight hex
+digits of the SHA-1 of its comment id and flattened quote, so a rerun finds it again), `lane` (`A`
+for a `rule` or `agent-guidance` that no live entry covers, `B` for a `data-convention` or
+`decision`, `C` for the rest and anything with a `covered_by`) and, after a `rule: <words>` reply,
+`reworded` (`by`, `words`), in JSON with `<` and `>` escaped, so no quote closes the HTML comment.
+
+`scripts/rule_inbox.py comment` writes it: the existing comment with new candidates appended,
+ticks kept, `--mark` answers applied, and an opted-out author's candidates left out.
+`scripts/rule_inbox.py ticks` reads a person's edit of it: `endorsed <id> <login>`, `withdrawn <id>
+<login>`, or `refused · <id> · said by the sender` when the Endorsement Dial does not let that tick
+count; an edit that changed anything but the boxes prints `refused · edited · ...` and exits 1.
+`scripts/rule_inbox.py reply` reads a person's reply in a candidate's thread: `reworded <id>
+<login> <words>` or `dropped <id> <login>`.
+
+Writers: `scripts/rule_inbox.py comment`, run by the workflow's `spot` job. Readers: `scripts/
+rule_inbox.py ticks`, `reply` and `write`, run by its `spot` and `endorse` jobs.
+
+Pinned by: tests/test_rule_inbox.py::test_the_spotter_comment_is_one_marked_comment_with_a_box_per_candidate
+
+## The standards inbox
+
+Version: 1
+
+Fields: `<standard files>/inbox/<id>.md` on the standard repository's long-lived branch
+`standards-inbox`, one file per candidate a person ticked, whose one open pull request, "Standards
+inbox", collects them; and `<standard files>/inbox/opt-out.txt`, logins whose comments the spotter
+leaves out, one a line, `#` for a comment. An entry is: `### <id> · <principle>`; a blank line;
+`lane: <A|B|C> · kind: <kind> · status: endorsed`; `source: <repo>#<n> <PRRT_ id or review> ·
+comment <id> · <url>`; `said by: @<login> · endorsed by: @<login> <ISO time>`; optional `scope:
+<glob>`, `covers: <entry id>` and `reworded by: @<login>` lines; any `objected by: @<login> <ISO
+time>` lines, which a later tick keeps; a blank line; the quote as one `> ` line; and, when
+reworded, a blank line and `wording: <words>`.
+
+`scripts/rule_inbox.py write` writes an entry from a ticked line of "The spotter comment", and
+`withdraw` adds an objection to one. `scripts/rule_inbox.py sweep --inbox <dir> --now <ISO time>
+--window-days <n> [--merged <file>]`, the file being "The window's merges", prints one line per
+entry, oldest endorsement first: `held <id> objection by @<login>`, `owner <id> <kind>` (lane B),
+`agenda <id> changes <entry>` or `agenda <id> <kind>` (lane C), `unmerged <id> pr-NNNN`, `waiting
+<id> <n>d`, or `provisional <id>` once the source pull request has merged and the Objection window
+Dial has passed since the later of the merge and the endorsement.
+
+Writers: `scripts/rule_inbox.py write` and `withdraw`, run by the workflow's `endorse` job.
+Readers: `scripts/rule_inbox.py sweep`; a person reviewing the "Standards inbox" pull request.
+
+Pinned by: tests/test_rule_inbox.py::test_the_inbox_entry_and_the_sweep
+
 ## The report's quotes
 
 Version: 1
