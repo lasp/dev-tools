@@ -1233,7 +1233,9 @@ standard written before it lints as before.
 
 Writers: `revise` `apply`, on each entry it admits or rewords; a person, from
 `standards/templates/` and `docs/standards.md`'s example decision. Readers: `scripts/rule_lint.py`'s
-fields gate, for rules and decisions, and `scripts/entries_lint.py`, with `--base`.
+fields gate, for rules and decisions, and `scripts/entries_lint.py`, with `--base`;
+`scripts/standard_file.sh` leaves it out of what an agent loads, and `rule_lint.py`'s budget gate
+out of its count.
 
 Pinned by: tests/test_rule_lint.py::test_the_origin_line_form
 

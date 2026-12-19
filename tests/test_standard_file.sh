@@ -101,6 +101,21 @@ check "agent guidance, then data conventions, follow the terminology, each verba
    [[ "$out" == *"own agent guidance"* ]] && [[ "$out" == *"own data conventions"* ]]'
 rm standards/terminology.md standards/agent-guidance.md standards/data-conventions.md
 
+printf '### D-001 · A decision\r\n\r\nbody of decisions' >standards/decisions.md
+printf '# standards/decisions.md\n\n' >expected && cat standards/decisions.md >>expected && printf '\n' >>expected
+bash "$script" >full.out 2>err; rc=$?
+check "a standard with no origin line loads byte for byte, carriage returns and a missing last newline kept" \
+  '[ "$rc" = 0 ] && tail -c "$(wc -c <expected)" full.out | cmp -s - expected'
+printf '### R-001 · A rule\n\norigin: proposed by claude, o/r#1; approved by auto-merge #2\n> body of the rule\n\n```\norigin: in a fence\n```\n' >standards/review-rules.md
+printf 'origin: before any entry\n\n### D-001 · A decision\n\n2026-11-01 · accepted\norigin: proposed by alice, o/r#3; approved by bob\nbody of decisions\n' >standards/decisions.md
+printf '### A-001 · Guidance\n\norigin: proposed by alice, o/r#4; approved by bob\n> own agent guidance\n' >standards/agent-guidance.md
+out=$(bash "$script" 2>err); rc=$?
+check "an entry's origin line is left out of what loads, and an origin: line outside an entry or in a fence is kept" \
+  '[ "$rc" = 0 ] && [[ "$out" != *"approved by"* ]] && [[ "$out" == *"> body of the rule"* ]] && [[ "$out" == *"own agent guidance"* ]] &&
+   [[ "$out" == *"origin: in a fence"* ]] && [[ "$out" == *"origin: before any entry"* ]]'
+rm -f expected full.out standards/agent-guidance.md
+echo "body of decisions" >standards/decisions.md
+
 mkdir -p "$parent/dev-tools/standards"
 for f in decisions terminology; do echo "sibling $f" >"$parent/dev-tools/standards/$f.md"; done
 out=$(bash "$script" 2>err); rc=$?

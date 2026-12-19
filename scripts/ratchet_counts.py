@@ -256,7 +256,7 @@ def applies(entry: dict, repo: str | None) -> bool:
 # An entry's origin line, the one copy of its form (`docs/contracts.md`, "The origin line"): who
 # proposed it, a person or claude, from what, and who approved it, a person or the auto-merge of
 # a pull request; never claude.
-ORIGIN = re.compile(r"origin: proposed by (?P<by>[^,;]*\S), (?P<source>[^;]*\S); "
+ORIGIN = re.compile(r"origin: proposed by (?P<by>[^,;]*[^\s,;]), (?P<source>[^;]*\S); "
                     r"approved by (?P<approver>auto-merge #\d+|(?!(?i:auto-merge|claude)\b)[^,;#]*[^\s,;#])")
 
 

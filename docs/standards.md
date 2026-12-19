@@ -110,22 +110,26 @@ The standard's `lanes:` setting, a project setting, splits its paths between two
 revision knows what it may change without waiting for a person:
 
 - **human**: a person proposes or approves every change. By default the decisions, the
-  terminology, `context/`, `tracker.md`, `wiki.md`, `profile.yaml`, `profiles/` and `templates/`.
+  terminology, the context pages and the standard's settings and templates.
 - **auto**: the revision may add a provisional rule, reword one, or retire one through the Dials,
-  and merge it on its own. By default the ledger, `review-rules.md`, and `agent-guidance.md`.
+  and merge it on its own. By default the review-rule ledger and the agent guidance.
 
 A path is relative to the standard's directory, a directory ending in `/`; a path no entry names
-is human, and of two entries naming it the longer decides. A standard's own lists move the paths
-they name into their lane and leave the default's other paths where they were; `profile.py
---defaults --field lanes` prints the result. A change touching any human path is a human change.
+is human, and of two entries naming it the longer decides. `standards/default-profile.yaml` lists
+each lane's default paths; a standard's own lists move the paths they name into their lane and
+leave the default's other paths where they were, and `profile.py --defaults --field lanes` prints
+the result. A change touching any human path is a human change.
 Whatever the file, rewording an established rule, or a rule whose evidence line says `implements`
 a decision, is a human change: an established rule's wording is the group's, and a rule that
 implements a decision changes with it.
 
 Every rule, decision and agent guidance or data convention entry carries an origin line saying who
 proposed it, from what, and who approved it, a person or the auto-merge of a pull request
-(`docs/contracts.md`, "The origin line"). Given the change's base, the lints require it on an
-entry the change adds or rewords; entries written before it need none.
+(`docs/contracts.md`, "The origin line"); a terminology entry, a table row in a human-lane file,
+carries none, and its origin comes with the re-harvest (#185). Given the change's base, the lints
+require it on an entry the change adds or rewords; entries written before it need none. It is
+provenance for the revision, so it is not loaded into an agent's standard or counted against the
+Rule budget.
 
 ## Onboarding
 

@@ -117,8 +117,24 @@ if [ -d "$dir/profiles" ]; then
   [ -n "$profile_repo" ] || { echo "standard_file.sh: $label covers several repositories, and with no origin remote this one's name is not known" >&2; exit 1; }
   mine=$(printf '%s' "${profile_repo##*/}" | tr '[:upper:]' '[:lower:]')
 fi
+# An entry's `origin:` line is provenance for the revision, not guidance, so it is left out of
+# what loads, as rule_lint.py's budget count leaves it out. A file with no origin line prints as is.
+without_origin() {
+  awk '
+    /^(```|~~~)/ {
+      match($0, /^(`+|~+)/); mark = substr($0, 1, RLENGTH)
+      if (fence == "") fence = mark
+      else if (substr(mark, 1, 1) == substr(fence, 1, 1) && length(mark) >= length(fence)) fence = ""
+    }
+    fence == "" && /^(#|##|###) / { block = ($0 ~ /^### [RDAF]-[0-9]+/) }
+    fence == "" && block && /^origin:/ { next }
+    { print }'
+}
 for_repo() {
-  if [ -z "$mine" ]; then cat "$1"; return; fi
+  if [ -z "$mine" ]; then
+    if grep -q '^origin:' "$1"; then without_origin <"$1"; else cat "$1"; fi
+    return
+  fi
   awk -v repo="$mine" -v file="$1" '
     function flush() { if (keep) printf "%s", buf; buf = "" }
     { sub(/\r$/, "") }
@@ -139,7 +155,7 @@ for_repo() {
       n = split(line, names, ","); keep = 0
       for (i = 1; i <= n; i++) { name = names[i]; gsub(/[ \t\047"]/, "", name); if (name == repo) keep = 1 }
     }
-    END { if (!bad) flush() }' "$1"
+    END { if (!bad) flush() }' "$1" | without_origin
 }
 section() { printf '# %s\n\n' "$1"; for_repo "$2"; printf '\n'; }
 # The ledger without its held candidates; a ledger without the heading prints whole.

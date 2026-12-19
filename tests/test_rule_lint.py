@@ -453,6 +453,7 @@ class RuleLint(unittest.TestCase):
         for line in ("origin: proposed by claude, o/r#12; approved by claude",
                      "origin: proposed by claude, o/r#12; approved by auto-merge",
                      "origin: proposed by alice; approved by bob",
+                     "origin: proposed by ,, src; approved by a",
                      "origin: alice"):
             self.assertIsNone(origin.fullmatch(line), line)
 
@@ -631,6 +632,10 @@ class Budget(unittest.TestCase):
         text = "# Review rules\n\n" + entry("R-001", 8).replace("> Line 1.", "> Keep the **budget** of a loop small.")
         self.assertEqual(self.lint(text), (0, ["budget ok: ledger: 10 of 300 lines"]))
 
+    def test_an_origin_line_is_not_counted(self):
+        text = "# Review rules\n\n" + entry("R-001", 8).replace("\n\ntier:", "\norigin: proposed by alice, o/r#1; approved by bob\n\ntier:", 1)
+        self.assertEqual(self.lint(text), (0, ["budget ok: ledger: 10 of 300 lines"]))
+
     def test_a_run_of_every_gate_prints_no_budget_ok_line(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -667,8 +672,10 @@ class Budget(unittest.TestCase):
         (tmp / "standards" / "profiles").mkdir(parents=True)
         for name in ("alpha", "beta"):
             (tmp / "standards" / "profiles" / f"{name}.yaml").write_text("public: true\n")
-        text = ("# Review rules\n\nHeader.\n\n" + entry("R-001", 8) + entry("R-002", 8, repos="beta")
-                + entry("R-003", 7, tier="check", repos="Alpha") + "```\n### R-009 · Inside a fence\n```\n\n"
+        origin = "\norigin: proposed by claude, o/r#1; approved by auto-merge #2\n"
+        text = ("# Review rules\n\nHeader.\n\n" + entry("R-001", 8).replace("\n\ntier:", origin + "\ntier:", 1)
+                + entry("R-002", 8, repos="beta")
+                + entry("R-003", 7, tier="check", repos="Alpha") + "```\n### R-009 · Inside a fence\norigin: shown\n```\n\n"
                 + "## Candidates below the criteria\n\n- held\n")
         (tmp / "standards" / "review-rules.md").write_text(text)
         for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "s"]):

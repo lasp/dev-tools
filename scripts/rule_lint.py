@@ -193,8 +193,9 @@ def budget_of(ledger: str) -> int:
 def loaded(ledger: str, repo: str | None) -> list[tuple[str | None, bool, list[str]]]:
     """The ledger's blocks as `standard_file.sh` loads them for `repo`, or every block for None,
     up to the held candidates: each block's rule id or None, whether it is a check-tier entry,
-    and its lines. A `repos:` line that is not a list of names raises ValueError with the block's
-    id and the line, since which repositories load that block cannot be known."""
+    and its lines, a rule's or decision's `origin:` line left out. A `repos:` line that is not a
+    list of names raises ValueError with the block's id and the line, since which repositories
+    load that block cannot be known."""
     counts = load_counts()
     plain = counts.unfenced(ledger)
     heads = [m.start() for m in re.finditer(r"^#{1,3} ", plain, re.M)]
@@ -211,7 +212,10 @@ def loaded(ledger: str, repo: str | None) -> list[tuple[str | None, bool, list[s
         if repo is not None and tag and repo.lower() not in names:
             continue
         rid = m.group(1) if m and m.group(1).startswith("R-") else None
-        blocks.append((rid, bool(m and re.search(r"\btier:\s*\**check\b", block)), ledger[start:end].splitlines()))
+        lines = ledger[start:end].splitlines()
+        if m:
+            lines = [line for line, seen in zip(lines, block.splitlines()) if not seen.startswith("origin:")]
+        blocks.append((rid, bool(m and re.search(r"\btier:\s*\**check\b", block)), lines))
     return blocks
 
 

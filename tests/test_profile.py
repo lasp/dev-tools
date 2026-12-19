@@ -245,7 +245,9 @@ class Defaults(unittest.TestCase):
                 "lanes.auto: [agent-guidance.md, context/notes/, log/]\n"), ""))
             (repo / "standards/profile.yaml").write_text(PROJECT + "lanes:\n  auto: [decisions.md]\n")
             self.assertEqual(run_in(repo, "--defaults", "--field", "lanes.auto"), (0, "review-rules.md\nagent-guidance.md\ndecisions.md\n", ""))
-            self.assertNotIn("lanes", run_in(repo, "someone/x")[1])
+            rc, out, _ = run_in(repo, "someone/x")
+            self.assertEqual(rc, 0)
+            self.assertNotIn("lanes", out)
             for lanes, says in (
                 ("  auto: [log/, log/]\n", "lanes names log/ twice"),
                 ("  human: [log/]\n  auto: [log/]\n", "lanes names log/ twice"),
