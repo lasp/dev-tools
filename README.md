@@ -653,7 +653,10 @@ ledger; a hook that enforces a rule on the code, such as a version check, stays,
 is still there. The standard's repository runs nothing on a hand edit unless it adds its own
 pre-commit or CI job running `rule_lint.py --ledger standards/review-rules.md --decisions
 standards/decisions.md --checks sync,wording,status,fields,budget`, the gates that need no code
-repository; otherwise the next `revise` catches what the edit broke.
+repository, and `entries_lint.py` on its agent guidance and data conventions; with `--base
+<the pull request's base>` on both, an entry the pull request adds or rewords must carry its
+origin line (`docs/contracts.md`, "The origin line"). Otherwise the next `revise` catches what the
+edit broke.
 
 ## How the corpus grows
 

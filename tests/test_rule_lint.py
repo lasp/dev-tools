@@ -440,6 +440,83 @@ class RuleLint(unittest.TestCase):
             rc = rule_lint.main(["--entry", str(draft), "--repo", str(self.repo), "--decisions", str(self.repo / "decisions.md")])
         self.assertEqual((rc, out.getvalue()), (1, "sync: R-001: the drafted wording is under R-009, not R-001\n"))
 
+    def commit(self) -> None:
+        git = ["git", "-C", str(self.repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run([*git, "add", "-A"], check=True, capture_output=True)
+        subprocess.run([*git, "commit", "-qm", "the standard"], check=True, capture_output=True)
+
+    def test_the_origin_line_form(self):
+        origin = rule_lint.load_counts().ORIGIN
+        for line in ("origin: proposed by claude, o/r#12 review thread; approved by auto-merge #40",
+                     "origin: proposed by alice, the 2026-11 revision; approved by Bob Jones"):
+            self.assertIsNotNone(origin.fullmatch(line), line)
+        for line in ("origin: proposed by claude, o/r#12; approved by claude",
+                     "origin: proposed by claude, o/r#12; approved by auto-merge",
+                     "origin: proposed by alice; approved by bob",
+                     "origin: proposed by ,, src; approved by a",
+                     "origin: alice"):
+            self.assertIsNone(origin.fullmatch(line), line)
+
+    def test_base_wants_an_origin_on_a_rule_added_or_reworded_since_it(self):
+        self.inline()
+        self.commit()
+        self.assertEqual(self.run_inline("--base", "HEAD"), (0, []))
+        self.edit("review-rules.md", "evidence: pr-0001, pr-0002", "evidence: pr-0001, pr-0002, pr-0004")
+        self.assertEqual(self.run_inline("--base", "HEAD"), (0, []))
+        self.edit("review-rules.md", "> The annotation says what the body accepts;", "> The annotation names what the body accepts;")
+        self.assertEqual(self.run_inline(), (0, []))
+        self.assertEqual(self.run_inline("--base", "HEAD"), (1, ["fields: R-002: added or reworded since HEAD, and no origin: line"]))
+        self.edit("review-rules.md", "Do not flag: a union", "origin: proposed by claude, fix#3; approved by claude\n\nDo not flag: a union")
+        self.assertEqual(self.run_inline("--base", "HEAD")[1], [
+            "fields: R-002: an origin: line not `origin: proposed by <person | claude>, <source>; approved by <person | auto-merge #PR>`"])
+        self.edit("review-rules.md", "approved by claude", "approved by alice")
+        self.assertEqual(self.run_inline("--base", "HEAD"), (0, []))
+        text = (self.repo / "review-rules.md").read_text()
+        retired = re.sub(r"> A path is checked.*?caller that cannot\.\n", "", text, flags=re.S).replace(
+            "tier: reviewer · status: established", "tier: — · status: retired")
+        (self.repo / "review-rules.md").write_text(retired)
+        self.assertEqual(self.run_inline("--base", "HEAD", "--checks", "fields"), (0, []))
+        (self.repo / "review-rules.md").write_text(text)
+        with open(self.repo / "review-rules.md", "a") as f:
+            f.write("\n" + entry("R-004", 7, tier="check"))
+        self.assertEqual(self.run_inline("--base", "HEAD"), (1, ["fields: R-004: added or reworded since HEAD, and no origin: line"]))
+
+    def test_base_reads_the_wording_in_the_instruction_file(self):
+        self.commit()
+        self.edit("instructions.md", "rather than deep in a caller that cannot.", "rather than in a caller that cannot.")
+        self.assertEqual(self.run_it("--base", "HEAD"), (1, ["fields: R-001: added or reworded since HEAD, and no origin: line"]))
+
+    def test_base_wants_an_origin_on_a_decision_added_or_reworded_after_its_date_line(self):
+        self.commit()
+        self.edit("decisions.md", "### D-002 · A provisional decision\n\n_2026-10 · **provisional** · source: fix#3_",
+                  "### D-002 · A provisional decision\n\n_2026-10 · **established** · source: fix#3_")
+        self.assertEqual(self.run_it("--base", "HEAD"), (0, []))
+        added = "\n### D-003 · Another\n\n_2026-12 · **provisional** · source: fix#4_\n\nOne paragraph.\n"
+        with open(self.repo / "decisions.md", "a") as f:
+            f.write(added)
+        self.assertEqual(self.run_it("--base", "HEAD"), (1, ["fields: D-003: added or reworded since HEAD, and no origin: line"]))
+        self.edit("decisions.md", "### D-003 · Another\n", "### D-003 · Another\norigin: proposed by alice, fix#4; approved by bob\n")
+        self.assertEqual(self.run_it("--base", "HEAD")[1], [
+            "fields: D-003: the origin: line comes before the date line, where the decision's status is read"])
+        self.edit("decisions.md", "### D-003 · Another\norigin: proposed by alice, fix#4; approved by bob\n", "### D-003 · Another\n")
+        self.edit("decisions.md", "source: fix#4_\n", "source: fix#4_\norigin: proposed by alice, fix#4; approved by bob\n")
+        self.assertEqual(self.run_it("--base", "HEAD"), (0, []))
+        self.edit("decisions.md", "### D-001 · Paths are validated at the boundary\n\n_2026-09 · **established** · source: fix#1_\n\nOne paragraph.",
+                  "### D-001 · Paths are validated at the boundary\n\n_2026-09 · **established** · source: fix#1_\n\nTwo paragraphs.")
+        self.assertEqual(self.run_it("--base", "HEAD"), (1, ["fields: D-001: added or reworded since HEAD, and no origin: line"]))
+
+    def test_base_names_a_commit_and_reads_a_whole_ledger(self):
+        self.commit()
+        rc, out = self.run_it("--base", "no-such-ref")
+        self.assertEqual(rc, 2)
+        self.assertTrue(out[0].startswith("CANNOT RUN: --base no-such-ref names no commit"), out)
+        ledger = (self.repo / "review-rules.md").read_text()
+        (self.repo / "R-001.entry.md").write_text(ledger[ledger.index("### R-001") : ledger.index("### R-002")])
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = rule_lint.main(["--entry", str(self.repo / "R-001.entry.md"), "--repo", str(self.repo), "--base", "HEAD"])
+        self.assertEqual((rc, out.getvalue()), (2, "CANNOT RUN: --base compares a ledger with its base; give --ledger, not --entry\n"))
+
     def test_the_other_cannot_run_causes(self):
         self.edit("instructions.md", "## Review Rules", "## Rules")
         self.assertEqual(self.run_it()[0], 2)
@@ -555,6 +632,10 @@ class Budget(unittest.TestCase):
         text = "# Review rules\n\n" + entry("R-001", 8).replace("> Line 1.", "> Keep the **budget** of a loop small.")
         self.assertEqual(self.lint(text), (0, ["budget ok: ledger: 10 of 300 lines"]))
 
+    def test_an_origin_line_is_not_counted(self):
+        text = "# Review rules\n\n" + entry("R-001", 8).replace("\n\ntier:", "\norigin: proposed by alice, o/r#1; approved by bob\n\ntier:", 1)
+        self.assertEqual(self.lint(text), (0, ["budget ok: ledger: 10 of 300 lines"]))
+
     def test_a_run_of_every_gate_prints_no_budget_ok_line(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
@@ -591,8 +672,10 @@ class Budget(unittest.TestCase):
         (tmp / "standards" / "profiles").mkdir(parents=True)
         for name in ("alpha", "beta"):
             (tmp / "standards" / "profiles" / f"{name}.yaml").write_text("public: true\n")
-        text = ("# Review rules\n\nHeader.\n\n" + entry("R-001", 8) + entry("R-002", 8, repos="beta")
-                + entry("R-003", 7, tier="check", repos="Alpha") + "```\n### R-009 · Inside a fence\n```\n\n"
+        origin = "\norigin: proposed by claude, o/r#1; approved by auto-merge #2\n"
+        text = ("# Review rules\n\nHeader.\n\n" + entry("R-001", 8).replace("\n\ntier:", origin + "\ntier:", 1)
+                + entry("R-002", 8, repos="beta")
+                + entry("R-003", 7, tier="check", repos="Alpha") + "```\n### R-009 · Inside a fence\norigin: shown\n```\n\n"
                 + "## Candidates below the criteria\n\n- held\n")
         (tmp / "standards" / "review-rules.md").write_text(text)
         for args in (["init", "-q"], ["add", "-A"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "s"]):

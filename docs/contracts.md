@@ -795,7 +795,7 @@ Pinned by: tests/test_sandbox.py::test_the_no_standard_scenario_quotes_works_no_
 
 ## The profile
 
-Version: 18
+Version: 19
 
 Fields: each key is, first, the repository's standard's, read in the working directory's checkout
 when it is that repository, the owner being the argument's, or the `origin` remote's, never the
@@ -805,7 +805,7 @@ pointer"); for another repository of the same owner, that standard when its `pro
 repository, as a revision harvesting every repository a standard covers reads it, and a standard
 there that is refused or cannot be fetched refuses that query too. A standard with a `profiles/`
 directory covers several repositories: its `profile.yaml` holds only the project settings,
-`ticket`, `posted_text`, `issue_tracker`, `internal`, `attribution` and `surface`, and
+`ticket`, `posted_text`, `issue_tracker`, `internal`, `attribution`, `surface` and `lanes`, and
 `profiles/<repo>.yaml` only each repository's own, the rest; a setting in the other file, a pointer
 from a repository with no file there, a pointer to a standard with no `profiles/`, and a pointer in
 the standard's own `profile.yaml` are refused (version 13). The standard's own repository, its
@@ -863,6 +863,11 @@ empty, the working directory's repository's (version 13)) and `surface` (`identi
 `identifier`, each a Python class name) (version 10); either may be an empty list, and no field of
 `issue_tracker`, `internal`, `attribution` or `surface` may read `not yet recorded`; `location` may
 be left out, and then prints `none`.
+And `lanes` (`human`, `auto`), each a list of paths relative to the standard's directory, a
+directory ending in `/`, none empty, absolute, holding `..` or a space, or named twice in one lane
+or both; a standard's lists move each path they name into that lane and keep the default
+profile's other paths, `--defaults --field lanes` prints the result, and `profile.py`'s `lane()`
+gives a path's lane, the longest entry naming it, `human` when none does (version 19).
 The default profile's `issue_tracker` reads `not yet recorded`, and its `internal` lists no domain
 and no repository, so a repository takes a workflow and internal hosts only from its standard: with
 none, `--defaults --field issue_tracker.roles`, `issue_tracker.roles.<role>` and
@@ -1208,6 +1213,31 @@ fields gate and `scripts/ratchet_counts.py --repo`, for `repos:`; `scripts/stand
 rules that apply.
 
 Pinned by: tests/test_rule_lint.py::test_the_anchor_form_parses
+
+## The origin line
+
+Version: 1
+
+Fields: one line in an entry of a standard's `review-rules.md`, `decisions.md`,
+`agent-guidance.md` or `data-conventions.md`, outside a code fence and the rule's wording, after a
+decision's or an entry's date line: `origin: proposed by <person | claude>, <source>; approved by
+<person | auto-merge #PR>`. The proposer is a person's login or name, or `claude`; the source is
+what the entry came from, such as a review thread or a revision, with no `;`; the approver is a
+person, never `claude`, or `auto-merge #<n>`, the pull request that merged it in the auto lane
+(`docs/standards.md`, "Lanes"). `scripts/ratchet_counts.py`'s `ORIGIN` is the one copy of the
+form. Given `--base <ref>`, an entry added since that commit, or reworded (a rule's or an entry's
+`> ` lines, or a rule's instruction-file wording, or a decision's lines after its date line less
+its `repos:` and `origin:` lines, differing from the base's) carries exactly one; without
+`--base`, and on an entry unchanged since it, the line is neither required nor read, so a
+standard written before it lints as before.
+
+Writers: `revise` `apply`, on each entry it admits or rewords; a person, from
+`standards/templates/` and `docs/standards.md`'s example decision. Readers: `scripts/rule_lint.py`'s
+fields gate, for rules and decisions, and `scripts/entries_lint.py`, with `--base`;
+`scripts/standard_file.sh` leaves it out of what an agent loads, and `rule_lint.py`'s budget gate
+out of its count.
+
+Pinned by: tests/test_rule_lint.py::test_the_origin_line_form
 
 ## The capture
 

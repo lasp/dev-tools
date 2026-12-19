@@ -14,6 +14,7 @@ Each entry is:
     > <what to do: the instruction an agent reads>      one or more
     source: <the document, or the data's owner>         data conventions only, exactly one
     said: "<a person's words>" — <login>, <url>         agent guidance one or more; optional otherwise
+    origin: proposed by <...>, <source>; approved by <...>   with --base, on an entry added or reworded since it
 
 A retired entry leaves the file for the standard's `archive/`, as a retired rule does. Text before
 the first entry is the file's own, with no heading of level two or three, and nothing inside a code
@@ -26,7 +27,11 @@ flow list of names, one naming a repository with no `profiles/<repo>.yaml` besid
 in a standard with no `profiles/`, which covers one repository; no date line of the file's form
 first, or a `seen` month before the admitted one; no `> ` line; not exactly one `habit:` line (agent
 guidance) or `source:` line (data conventions), or a line of the other file's kind; a `said:` line
-not of the form above, or none in agent guidance. Stdlib only.
+not of the form above, or none in agent guidance. With `--base <ref>`, an entry added since that
+commit of the git repository holding the file, or whose `> ` lines differ from the base's, also
+carries one `origin:` line of the form `docs/contracts.md`'s "The origin line" sets, after its
+date line; a `--base` naming no commit there is refused. Without it no origin line is required or
+read. Stdlib only.
 """
 
 from __future__ import annotations
@@ -84,7 +89,7 @@ def tag_faults(line: str, profiles: Path) -> list[str]:
     return [f"repos: names {n}, which has no profiles/{n}.yaml" for n in names if n not in have]
 
 
-def check(path: Path) -> tuple[list[str], int]:
+def check(path: Path, base: str | None = None) -> tuple[list[str], int]:
     if path.name not in KINDS:
         return [f"refused · {path} · not agent-guidance.md or data-conventions.md"], 0
     try:
@@ -92,6 +97,13 @@ def check(path: Path) -> tuple[list[str], int]:
     except (OSError, UnicodeDecodeError) as e:
         return [f"refused · {path} · cannot be read: {e}"], 0
     letter, own, other, dated = KINDS[path.name]
+    before: dict[str, list[str]] = {}
+    if base:
+        try:
+            then = ratchet_counts.at_base(path, base)
+        except ValueError as e:
+            return [f"refused · {path} · {e}"], 0
+        before = {h.split(" ")[1]: [x for x in b if x.startswith("> ")] for _, h, b in blocks(ratchet_counts.unfenced(then).splitlines())}
     faults, last, found = [], 0, blocks(ratchet_counts.unfenced(text).splitlines())
     if opened(text):
         faults.append(f"refused · {path} · a code fence still open at the end of the file, which hides every entry after it")
@@ -127,16 +139,22 @@ def check(path: Path) -> tuple[list[str], int]:
             faults.append(f"refused · {where} · a `said:` line not `said: \"<words>\" — <login>, <url>`")
         if letter == "A" and not said:
             faults.append(f"refused · {where} · no `said:` line: agent guidance quotes a person")
+        eid = f"{letter}-{m[1]}"
+        if base and before.get(eid) != [x for x in body if x.startswith("> ")]:
+            why = ratchet_counts.origin_fault(body, base)
+            if why:
+                faults.append(f"refused · {where} · {why}")
     return faults, len(found)
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     p.add_argument("files", type=Path, nargs="+")
+    p.add_argument("--base", help="a commit: an entry added or reworded since it carries an origin: line")
     args = p.parse_args(argv)
     faults, oks = [], []
     for path in args.files:
-        f, n = check(path)
+        f, n = check(path, args.base)
         faults += f
         if not f:
             oks.append(f"ok · {path} · {n} entr{'y' if n == 1 else 'ies'}")

@@ -13,4 +13,5 @@ _<YYYY-MM admitted> · seen <YYYY-MM last seen>_
 habit: <what agents do here that a reviewer had to undo>
 > <what to do instead: the instruction an agent reads>
 said: "<the reviewer's words, at most 40>" — <login>, <comment URL>
+origin: proposed by <person | claude>, <source>; approved by <person | auto-merge #PR>
 ```

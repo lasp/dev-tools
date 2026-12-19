@@ -48,3 +48,9 @@ attribution:
   phrases: []
 surface:
   identifiers: []
+# The standard's paths, relative to its directory, a directory ending in `/`: what a person changes,
+# and what the revision may change on its own (docs/standards.md, "Lanes"). A path neither lists is
+# human.
+lanes:
+  human: [decisions.md, terminology.md, context/, tracker.md, wiki.md, profile.yaml, profiles/, templates/]
+  auto: [review-rules.md, agent-guidance.md]

@@ -231,9 +231,45 @@ class Defaults(unittest.TestCase):
                 + f"issue_tracker.kind: jira\nissue_tracker.location: none\nissue_tracker.statuses: [{statuses}]\nissue_tracker.pr_statuses: [Under Development, In Review]\n"
                 + f"{roles}internal.domains: [internal.example]\n"
                 + "internal.private_repositories: [secret, other_secret]\n"
-                + "attribution.phrases: [drafted with AI assistance]\nsurface.identifiers: [ProductId]\n",
+                + "attribution.phrases: [drafted with AI assistance]\nsurface.identifiers: [ProductId]\n"
+                + "lanes.human: [decisions.md, terminology.md, context/, tracker.md, wiki.md, profile.yaml, profiles/, templates/]\n"
+                + "lanes.auto: [review-rules.md, agent-guidance.md]\n",
             )
         self.assertEqual(run("--defaults", "--field", "source")[0], 1)
+
+    def test_a_standards_lanes_move_the_paths_it_names_and_keep_the_rest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = own(tmp, PROJECT + "lanes:\n  human: [review-rules.md]\n  auto: [context/notes/, log/]\n")
+            self.assertEqual(run_in(repo, "--defaults", "--field", "lanes"), (0, (
+                "lanes.human: [decisions.md, terminology.md, context/, tracker.md, wiki.md, profile.yaml, profiles/, templates/, review-rules.md]\n"
+                "lanes.auto: [agent-guidance.md, context/notes/, log/]\n"), ""))
+            (repo / "standards/profile.yaml").write_text(PROJECT + "lanes:\n  auto: [decisions.md]\n")
+            self.assertEqual(run_in(repo, "--defaults", "--field", "lanes.auto"), (0, "review-rules.md\nagent-guidance.md\ndecisions.md\n", ""))
+            rc, out, _ = run_in(repo, "someone/x")
+            self.assertEqual(rc, 0)
+            self.assertNotIn("lanes", out)
+            for lanes, says in (
+                ("  auto: [log/, log/]\n", "lanes names log/ twice"),
+                ("  human: [log/]\n  auto: [log/]\n", "lanes names log/ twice"),
+                ("  auto: [../other/]\n", "not a path inside the standard"),
+                ("  auto: ['/abs.md']\n", "not a path inside the standard"),
+                ("  auto: not yet recorded\n", "lanes.auto reads not yet recorded"),
+                ("  sideways: [log/]\n", "unknown key 'lanes.sideways'"),
+            ):
+                with self.subTest(says=says):
+                    (repo / "standards/profile.yaml").write_text(PROJECT + "lanes:\n" + lanes)
+                    rc, out, err = run_in(repo, "--defaults")
+                    self.assertEqual((rc, out), (1, ""))
+                    self.assertIn(says, err)
+
+    def test_a_paths_lane_is_its_longest_entrys_and_human_when_none_names_it(self):
+        lanes = profile.defaults(ROOT)["lanes"]
+        self.assertEqual([profile.lane(p, lanes) for p in ("review-rules.md", "agent-guidance.md", "decisions.md", "context/a.md",
+                                                           "profiles/x.yaml", "data-conventions.md", "log/x/pr-0001.yaml")],
+                         ["auto", "auto", "human", "human", "human", "human", "human"])
+        lanes = profile.lanes_over(lanes, {"auto": ["context/notes/"]})
+        self.assertEqual((profile.lane("context/notes/a.md", lanes), profile.lane("context/a.md", lanes), profile.lane("context/notes", lanes)),
+                         ("auto", "human", "human"))
 
     def test_a_repository_and_defaults_together_is_refused(self):
         with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
