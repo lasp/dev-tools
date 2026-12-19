@@ -86,8 +86,8 @@ files.
 
 Each setting has one kind. A **project setting** (the ticket key and tracker project, the tracker's
 workflow and roles, the internal domains, the attribution wordings, posted text, the identifier
-classes) is the same for every repository a standard covers and sits only in `profile.yaml`. A
-**repository setting** (the test, coverage and lint commands, the gate patterns, the consumers, the
+classes, the lanes) is the same for every repository a standard covers and sits only in
+`profile.yaml`. A **repository setting** (the test, coverage and lint commands, the gate patterns, the consumers, the
 depth paths, whether it is public) differs between repositories and sits, in a standard for several,
 only in `profiles/<repo>.yaml`. A setting in the wrong file is refused. In a standard for one
 repository, both kinds sit in `profile.yaml`.
@@ -103,6 +103,29 @@ For the repository being worked in, each setting comes from the first of these t
 
 What a standard states wins over what is detected; detection fills only what the standard leaves
 out.
+
+## Lanes
+
+The standard's `lanes:` setting, a project setting, splits its paths between two lanes, so the
+revision knows what it may change without waiting for a person:
+
+- **human**: a person proposes or approves every change. By default the decisions, the
+  terminology, `context/`, `tracker.md`, `wiki.md`, `profile.yaml`, `profiles/` and `templates/`.
+- **auto**: the revision may add a provisional rule, reword one, or retire one through the Dials,
+  and merge it on its own. By default the ledger, `review-rules.md`, and `agent-guidance.md`.
+
+A path is relative to the standard's directory, a directory ending in `/`; a path no entry names
+is human, and of two entries naming it the longer decides. A standard's own lists move the paths
+they name into their lane and leave the default's other paths where they were; `profile.py
+--defaults --field lanes` prints the result. A change touching any human path is a human change.
+Whatever the file, rewording an established rule, or a rule whose evidence line says `implements`
+a decision, is a human change: an established rule's wording is the group's, and a rule that
+implements a decision changes with it.
+
+Every rule, decision and agent guidance or data convention entry carries an origin line saying who
+proposed it, from what, and who approved it, a person or the auto-merge of a pull request
+(`docs/contracts.md`, "The origin line"). Given the change's base, the lints require it on an
+entry the change adds or rewords; entries written before it need none.
 
 ## Onboarding
 
@@ -203,6 +226,7 @@ behavior, would not.
 ### D-nnn · Fail loud: a defined product, or the run stops
 
 _<YYYY-MM> · **established** · source: <who decided, or the pull request>_
+origin: proposed by <person | claude>, <source>; approved by <person | auto-merge #PR>
 
 This code turns defined inputs into a defined product, or stops. Where a diff lets a condition
 that invalidates the product pass, it raises: a broad `except` or a handler that logs and

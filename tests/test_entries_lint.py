@@ -6,6 +6,7 @@ import contextlib
 import importlib.util
 import io
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -68,8 +69,8 @@ class Lint(unittest.TestCase):
         for repo in ("widgets", "gadgets"):
             (self.dir / "profiles" / f"{repo}.yaml").write_text("# settings\n")
 
-    def run_lint(self, **files: str) -> tuple[int, list[str]]:
-        paths = []
+    def run_lint(self, base: str | None = None, **files: str) -> tuple[int, list[str]]:
+        paths = ["--base", base] if base else []
         for name, text in files.items():
             path = self.dir / (name[:-3].replace("_", "-") + ".md")
             path.write_text(text)
@@ -152,6 +153,34 @@ class Lint(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertEqual(len(lines), 3, lines)
         self.assertTrue(lines[-1].endswith("not agent-guidance.md or data-conventions.md"))
+
+    def test_base_wants_an_origin_only_on_an_entry_added_or_reworded_since_it(self):
+        git = ["git", "-C", str(self.dir), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(["git", "init", "-q", str(self.dir)], check=True)
+        self.run_lint(agent_guidance_md=GUIDANCE)
+        subprocess.run([*git, "add", "-A"], check=True)
+        subprocess.run([*git, "commit", "-qm", "base"], check=True)
+        origin = "origin: proposed by claude, o/r#5 review thread; approved by auto-merge #9\n"
+        added = "\n### A-003 · Keep test data\n\n_2026-12 · seen 2026-12_\nhabit: edits the data a test reads\n> Fix the code.\n" \
+                'said: "fix the code" — erin, https://github.com/o/r/pull/5#discussion_r5\n'
+        seen = GUIDANCE.replace("seen 2026-11", "seen 2026-12")
+        self.assertEqual(self.run_lint(agent_guidance_md=seen + added)[0], 0)
+        code, lines = self.run_lint(agent_guidance_md=seen + added, base="HEAD")
+        self.assertEqual(code, 1)
+        self.assertEqual(len(lines), 1, lines)
+        self.assertTrue(lines[0].endswith(":26 · added or reworded since HEAD, and no origin: line"), lines)
+        self.assertEqual(self.run_lint(agent_guidance_md=seen + added + origin, base="HEAD")[0], 0)
+        reworded = GUIDANCE.replace("> Never guard or mock its import.", "> Never guard its import.")
+        code, lines = self.run_lint(agent_guidance_md=reworded, base="HEAD")
+        self.assertIn("added or reworded since HEAD, and no origin: line", lines[0])
+        bad = reworded.replace("habit: guards", origin.replace("auto-merge #9", "claude") + "habit: guards")
+        code, lines = self.run_lint(agent_guidance_md=bad, base="HEAD")
+        self.assertIn("an origin: line not `origin: proposed by", lines[0])
+        code, lines = self.run_lint(agent_guidance_md=GUIDANCE, base="no-such-ref")
+        self.assertEqual(code, 1)
+        self.assertIn("--base no-such-ref names no commit", lines[0])
+        code, lines = self.run_lint(data_conventions_md=CONVENTIONS, base="HEAD")
+        self.assertEqual((code, [x.rsplit(" · ", 1)[1] for x in lines]), (1, ["added or reworded since HEAD, and no origin: line"] * 2))
 
 
 if __name__ == "__main__":

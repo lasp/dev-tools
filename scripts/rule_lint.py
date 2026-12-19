@@ -41,7 +41,12 @@ entry's lines and not its wording.
   `repos:` line, at most one, on any entry or on a decision in a `--decisions` file, anywhere in
   its block outside its wording, is a flow list of repository names, `[<repo>, ...]`, each with a
   settings file in the standard's `profiles/` (`--profiles`, by default beside the ledger); a
-  standard with no `profiles/` covers one repository and takes no `repos:` line.
+  standard with no `profiles/` covers one repository and takes no `repos:` line. With `--base
+  <ref>`, a rule or decision added or reworded since that commit, of the git repository holding
+  its file, carries one `origin:` line of the form `docs/contracts.md`'s "The origin line" sets,
+  after a decision's date line: a rule is reworded when it has wording that differs from the base's, a
+  decision when the lines after its date line, less its `repos:` and `origin:` lines, do. Without
+  `--base`, no origin line is required or read.
 - budget: for each repository the standard covers, one per `profiles/` file, or the ledger's one
   repository without them, the lines of the ledger as the build and review agents load it there,
   in `standard_file.sh`'s assembly (the session hook loads only live rules' wording): its text up
@@ -64,8 +69,8 @@ git in `--repo` is missing, when the ledger holds no `### R-NNN` entry, when `--
 id the ledger does not hold or `--checks` a gate that is not one of the seven, when the Rule
 budget Dial cannot be read with the ledger stating no budget, when a line opening
 `**Budget` names a budget in another form than `**Budget: N lines**`, when `profiles/` holds no repository's file, when a
-`--checks budget` is given with
-`--entry`, or when a not-on
+`--checks budget` or `--base` is given with
+`--entry`, when `--base` names no commit in the repository holding a file it compares, or when a not-on
 anchor is to be checked and `--repo` has no `origin/HEAD`. Under `--entry`, the drafted
 wording's heading must carry the entry's id and title. Stdlib only.
 """
@@ -152,6 +157,23 @@ def statuses_in(text: str) -> dict[str, str | None]:
         marked = re.search(r"\*\*(provisional|established)\b[^*\n]*\*\*", following, re.I)
         out[m.group(1)] = marked.group(1).lower() if marked else None
     return out
+
+
+def decision_blocks(text: str) -> list[tuple[str, str]]:
+    """Each `### D-NNN` block of a decisions file's text outside a code fence, with its id."""
+    return [(m.group(1), m.group(0)) for m in re.finditer(r"^### (D-\d+)\b.*?(?=^#{1,3} |\Z)", load_counts().unfenced(text), re.M | re.S)]
+
+
+def decision_wording(block: str) -> list[str]:
+    """A decision's text: its non-blank lines after the heading and the date line, less its
+    `repos:` and `origin:` lines."""
+    lines = [line.rstrip() for line in block.splitlines()[1:] if line.strip() and not line.startswith(("repos:", "origin:"))]
+    return lines[1:]
+
+
+def decision_wordings(text: str) -> dict[str, list[str]]:
+    """decision_wording for each decision of a decisions file's text."""
+    return {did: decision_wording(block) for did, block in decision_blocks(text)}
 
 
 def budget_of(ledger: str) -> int:
@@ -376,6 +398,16 @@ class Lint:
                     self.fail("fields", rid, f"no {field}: line")
         self.tags(rid, e["text"])
 
+    def origin(self, rid: str, text: str, base: str) -> None:
+        """The origin line of a block added or reworded since `base`; a decision's after its date line."""
+        lines = load_counts().unfenced(text).splitlines()
+        fault = load_counts().origin_fault(lines, base)
+        if fault:
+            self.fail("fields", rid, fault)
+        body = [line for line in lines[1:] if line.strip() and not line.startswith("repos:")]
+        if rid.startswith("D-") and body and body[0].startswith("origin:"):
+            self.fail("fields", rid, "the origin: line comes before the date line, where the decision's status is read")
+
     def tags(self, rid: str, text: str) -> None:
         """A block's `repos:` line: at most one, a list of names, each with a profiles/ file."""
         lines = [line for line in load_counts().unfenced(text).splitlines() if line.startswith("repos:")]
@@ -456,6 +488,8 @@ def run(args) -> int:
         raise CannotRun(f"--checks names {c!r}, which is not one of {', '.join(CHECKS)}")
     if args.entry and args.checks and "budget" in checks:
         raise CannotRun("--checks budget reads a whole ledger; give --ledger, not --entry")
+    if args.entry and args.base:
+        raise CannotRun("--base compares a ledger with its base; give --ledger, not --entry")
     for path in [*(args.decisions or []), *([args.entry] if args.entry else [args.ledger, *([args.instructions] if args.instructions else [])])]:
         if path is None or not path.is_file():
             raise CannotRun(f"no file {path}")
@@ -506,10 +540,23 @@ def run(args) -> int:
             lint.sync(entries, words)
         if "budget" in checks:
             lint.budget(args.ledger.read_text(), words, instructions=True)
+    fresh: set[str] = set()
+    if args.base:
+        before = parse_entries(load_counts().at_base(args.ledger, args.base), f"{args.ledger.name} at {args.base}")
+        if args.instructions:
+            then = re.search(r"^## Review Rules\s*$(.*?)(?=^## |\Z)", load_counts().at_base(args.instructions, args.base), re.M | re.S)
+            before_words = wordings(then.group(1)) if then else {}
+        else:
+            before_words = inline(before)
+        # A retired rule's wording goes; that is no rewording, and its stub needs no origin line.
+        fresh = {rid for rid in entries if rid not in before or rid in words and words[rid][1] != before_words.get(rid, ("", []))[1]}
     if "fields" in checks:
         for path in args.decisions or []:
-            for m in re.finditer(r"^### (D-\d+)\b.*?(?=^#{1,3} |\Z)", load_counts().unfenced(path.read_text()), re.M | re.S):
-                lint.tags(m.group(1), m.group(0))
+            before = decision_wordings(load_counts().at_base(path, args.base)) if args.base else {}
+            for did, block in decision_blocks(path.read_text()):
+                lint.tags(did, block)
+                if args.base and (did not in before or before[did] != decision_wording(block)):
+                    lint.origin(did, block, args.base)
     for rid, e in entries.items():
         if "wording" in checks and rid in words and e["tier"] == "reviewer" and e["status"] in LIVE:
             lint.wording(rid, words[rid][1])
@@ -521,6 +568,8 @@ def run(args) -> int:
             lint.anchors(rid, e)
         if "fields" in checks:
             lint.fields(rid, e, always=bool(args.entry))
+            if rid in fresh:
+                lint.origin(rid, e["text"], args.base)
     changed = {c.strip() for c in args.changed.split(",")} if args.changed else None
     for c in changed or ():
         if not re.fullmatch(r"R-\d+", c) or c not in entries:
@@ -542,6 +591,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--changed", help="R-NNN[,R-NNN...]: the rules whose failures fail the run")
     p.add_argument("--entry", type=Path, help="one drafted entry and its wording, in place of --ledger")
     p.add_argument("--profiles", type=Path, help="the standard's profiles/ directory, by default beside --ledger")
+    p.add_argument("--base", help="a commit: a rule or decision added or reworded since it carries an origin: line")
     p.add_argument("--checks", help=f"{','.join(CHECKS)}: the gates to run, by default all seven")
     args = p.parse_args(argv)
     if not args.entry and args.ledger is None:

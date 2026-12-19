@@ -47,7 +47,10 @@ statuses, a Jira status or a GitHub label each, each with the phase a ticket wit
 goes to and, for some, the role a generic skill names it by; and the statuses at which its pull
 request may exist) and `internal` (the domains no posted text may name, and the private
 repositories, by name: for one of those `public` is false, and a profile that sets it true is
-refused). Neither is printed for a repository. A file's `jira:` section is read as
+refused), and `lanes` (`human` and `auto`, each a list of paths relative to the standard's
+directory, a directory ending in `/`: a standard's list moves each path it names into that lane
+and leaves the default profile's other paths where they were; `lane()` gives a path's lane).
+None of these is printed for a repository. A file's `jira:` section is read as
 `issue_tracker:` with `kind: jira`, once the files are stacked; one that sets both, or a `kind` or
 `location` under `jira:`, is refused, and a refusal names its fields as `issue_tracker.<field>
 (jira:)`. With no `location`, it prints `none`. The default profile's
@@ -75,8 +78,9 @@ section other than `issue_tracker` reading `not yet recorded`, leaves a field of
 `issue_tracker`, `internal`, `attribution` or `surface` unrecorded (a `location` may be left out, never unrecorded), names a
 tracker kind other than `jira` or `github`, a location that is not `owner/repo` or one for Jira, a
 GitHub label `none`, names a status twice or with spaces around it, gives a status a role not in `ROLES`, gives a role two statuses or,
-for Jira, none, names a pull request status that is not one of its statuses, names a domain that is not a bare host name, or a private repository that is
-not a bare repository name. Stdlib only.
+for Jira, none, names a pull request status that is not one of its statuses, names a domain that is not a bare host name, a private repository that is
+not a bare repository name, or a lanes path that is empty, absolute, holds `..` or a space, or is
+named twice, in one lane or both. Stdlib only.
 """
 
 from __future__ import annotations
@@ -119,19 +123,22 @@ POINTER = "standard"
 # Keys a repository's own profile in a standard for several does not set, the project's: its issue
 # tracker's workflow, its internal hosts and its private repositories, by name whatever the owner; the
 # wordings beside the plugin's attribution line that mark a comment as AI-drafted (record.py); and
-# the enum classes whose members are data product identifiers (surface_diff.py).
+# the enum classes whose members are data product identifiers (surface_diff.py); and the lanes, the
+# standard's paths a person changes and those a machine may (`docs/standards.md`, "Lanes").
 PROJECT_SCHEMA: dict = {
     "issue_tracker": {"kind": "str", "location": "str", "statuses": "statuses", "pr_statuses": "list"},
     "internal": {"domains": "list", "private_repositories": "list"},
     "attribution": {"phrases": "list"},
     "surface": {"identifiers": "list"},
+    "lanes": {"human": "list", "auto": "list"},
 }
 # The settings every repository a standard covers shares: in a standard for several, only its
 # profile.yaml sets them, and only its profiles/<repo>.yaml sets the rest.
 # The name `issue_tracker` had when Jira was the only tracker; a file's `jira:` is read as
 # `issue_tracker:` with `kind: jira`.
 ALIAS = "jira"
-PROJECT_KEYS = ("ticket", "posted_text", "issue_tracker", ALIAS, "internal", "attribution", "surface")
+PROJECT_KEYS = ("ticket", "posted_text", "issue_tracker", ALIAS, "internal", "attribution", "surface", "lanes")
+LANES = ("human", "auto")
 # The issue_tracker fields a standard may leave out: with no location, each repository's own issues.
 OPTIONAL = {"issue_tracker.location"}
 # Set to 1, as a hook runs, to read a standard elsewhere only as already fetched.
@@ -594,7 +601,34 @@ def defaults_here(root: Path, mine=nothing) -> dict:
     them, from the plugin's top level `root` alone."""
     values, sources, _ = mine()
     data = parse((root / DEFAULT_PROFILE).read_text(), DEFAULT_PROFILE)
+    if isinstance(data.get("lanes"), dict) and isinstance(values.get("lanes"), dict):
+        values = {**values, "lanes": lanes_over(data["lanes"], values["lanes"])}
     return valid(stacked(data, values), " over ".join([*sources, DEFAULT_PROFILE]))
+
+
+def lanes_over(base: dict, top: dict) -> dict:
+    """The lanes `base` assigns, with each path `top` names moved to `top`'s lane."""
+    moved = {p for v in top.values() if isinstance(v, list) for p in v}
+    out = {}
+    for name in LANES:
+        mine, given = base.get(name, []), top.get(name, [])
+        if not isinstance(mine, list) or not isinstance(given, list):
+            out[name] = top.get(name, mine)
+        else:
+            out[name] = [p for p in mine if p not in moved] + given
+    return out
+
+
+def lane(path: str, lanes: dict) -> str:
+    """The lane, `human` or `auto`, of `path`, relative to the standard's directory, in a resolved
+    `lanes` map: the lane of the longest entry naming it, a file by its path or a directory, ending
+    in `/`, by any path under it; `human` when no entry does."""
+    best, out = -1, "human"
+    for name in LANES:
+        for p in lanes[name]:
+            if (path == p or p.endswith("/") and path.startswith(p)) and len(p) > best:
+                best, out = len(p), name
+    return out
 
 
 def folded(data: dict, name: str) -> tuple[dict, bool]:
@@ -685,6 +719,13 @@ def valid(data: dict, name: str) -> dict:
     classes = [v for v in data["surface"]["identifiers"] if not IDENTIFIER.fullmatch(v)]
     if classes:
         raise ProfileError(f"{name}: surface.identifiers has {classes!r}, not a Python class name such as ProductId")
+    paths = [p for lane_name in LANES for p in data["lanes"][lane_name]]
+    bad = [p for p in paths if not p or p.startswith("/") or ".." in p.split("/") or any(c.isspace() for c in p)]
+    if bad:
+        raise ProfileError(f"{name}: lanes has {bad!r}, not a path inside the standard such as decisions.md or context/")
+    twice = sorted({p for p in paths if paths.count(p) > 1})
+    if twice:
+        raise ProfileError(f"{name}: lanes names {', '.join(twice)} twice; a path is in one lane")
     return {key: data[key] for key in schema}
 
 

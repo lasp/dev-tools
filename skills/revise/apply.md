@@ -114,11 +114,13 @@ report's path and, in a clone, its branch. Then, by mark:
    quotes and the criterion or check it fails. An admitted, reworded, promoted or broadened entry takes its
    `scope:` and `example:` lines verbatim from under its proposal. An admitted rule's `since:` is
    the month its entry reaches `main`, never the window's, since the Provisional expiry Dial counts
-   from then. An accepted override goes on the entry's evidence line as `rule-bar.md` says, or,
-   for a `D-NNN`, on its date line as harvest.md's "Destinations" says. An
-   accepted `doc/<path>` proposal changes that document to say what its pull requests show, in
-   the same diff, and touches nothing else in it; an accepted `exemplar/<path>` adds a pointer to
-   that code to the instruction file.
+   from then. Every entry admitted or reworded, of any kind, carries an origin line as
+   `docs/contracts.md`'s "The origin line" sets, its proposer and source the proposal's and its
+   approver the person who marked it accept. An accepted override goes on the entry's evidence
+   line as `rule-bar.md` says, or, for a `D-NNN`, on its date line as harvest.md's "Destinations"
+   says. An accepted `doc/<path>` proposal changes that document to say what its pull requests
+   show, in the same diff, and touches nothing else in it; an accepted `exemplar/<path>` adds a
+   pointer to that code to the instruction file.
 
    The other destinations, as harvest.md's "Destinations" names them, each taking its drafted text
    verbatim from its `entry:` lines in the report:

@@ -51,6 +51,7 @@ import argparse
 import datetime
 import json
 import re
+import subprocess
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -250,6 +251,36 @@ def applies(entry: dict, repo: str | None) -> bool:
     if names is None:
         raise ValueError(f"repos: {entry['repos']!r} is not a list of repository names such as [my_repo]")
     return repo.lower() in names
+
+
+# An entry's origin line, the one copy of its form (`docs/contracts.md`, "The origin line"): who
+# proposed it, a person or claude, from what, and who approved it, a person or the auto-merge of
+# a pull request; never claude.
+ORIGIN = re.compile(r"origin: proposed by (?P<by>[^,;]*\S), (?P<source>[^;]*\S); "
+                    r"approved by (?P<approver>auto-merge #\d+|(?!(?i:auto-merge|claude)\b)[^,;#]*[^\s,;#])")
+
+
+def origin_fault(lines: list[str], base: str) -> str | None:
+    """What is wrong with the origin of an entry added or reworded since `base`, `lines` the
+    entry's lines outside a code fence: no `origin:` line, two, or one not of ORIGIN's form."""
+    found = [line.rstrip() for line in lines if line.startswith("origin:")]
+    if not found:
+        return f"added or reworded since {base}, and no origin: line"
+    if len(found) > 1:
+        return f"{len(found)} origin: lines; an entry takes one"
+    if not ORIGIN.fullmatch(found[0]):
+        return "an origin: line not `origin: proposed by <person | claude>, <source>; approved by <person | auto-merge #PR>`"
+    return None
+
+
+def at_base(path: Path, ref: str) -> str:
+    """The text of the file at `path` in the commit `ref` of the git repository holding it, empty
+    when that commit has no such file. Raises ValueError when `ref` names no commit there."""
+    where = ["git", "-C", str(path.resolve().parent)]
+    if subprocess.run([*where, "rev-parse", "--verify", "--quiet", f"{ref}^{{commit}}"], capture_output=True).returncode:
+        raise ValueError(f"--base {ref} names no commit in the repository holding {path}")
+    shown = subprocess.run([*where, "show", f"{ref}:./{path.name}"], capture_output=True, text=True)
+    return shown.stdout if shown.returncode == 0 else ""
 
 
 def ledger(path: Path, repo: str | None = None) -> dict[str, tuple[str, str]]:

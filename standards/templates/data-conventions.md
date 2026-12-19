@@ -14,4 +14,5 @@ _<YYYY-MM admitted>_
 > <the fact, as code must respect it>
 source: <the document, its version and section; or the data's owner>
 said: "<a person's words, at most 40, when one stated it>" — <login>, <comment URL>
+origin: proposed by <person | claude>, <source>; approved by <person | auto-merge #PR>
 ```
